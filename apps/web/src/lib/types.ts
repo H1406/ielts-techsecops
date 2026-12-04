@@ -26,7 +26,7 @@ export interface TeacherDashboard {
   weekStart: string;
   classes: ClassSummary[];
   grids: ClassGrid[];
-  alerts: { id: string; studentName: string; className: string; kind: 'consecutive_missed' | 'low_completion' }[];
+  alerts: AlertView[];
   pendingGrading: number;
 }
 
@@ -191,4 +191,17 @@ export interface ReportReviewRow {
   status: 'draft' | 'held' | 'approved' | 'sent';
   teacherNote: string | null;
   data: ReportData;
+}
+
+/** BR-11 alert for the teacher dashboard (FR-G04). Detail never reaches students or guardians. */
+export interface AlertView {
+  id: string;
+  kind: 'consecutive_missed' | 'low_completion';
+  studentId: string;
+  studentName: string;
+  className: string;
+  /** consecutive_missed: { days: YYYY-MM-DD[] }; low_completion: { completed, assignable } */
+  detail: { days?: string[]; completed?: number; assignable?: number };
+  createdAt: string;
+  digested: boolean;
 }

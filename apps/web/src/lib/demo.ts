@@ -176,8 +176,10 @@ export function demoDashboard(): TeacherDashboard {
     classes: activeClasses().map(summary),
     grids,
     alerts: [
-      { id: 'a1', studentName: 'Đỗ Gia Huy', className: store.classes[0].name, kind: 'consecutive_missed' },
-      { id: 'a2', studentName: 'Đặng Minh Khôi', className: store.classes[1].name, kind: 'low_completion' },
+      { id: 'a1', studentId: 'c1-s3', studentName: 'Đỗ Gia Huy', className: store.classes[0].name, kind: 'consecutive_missed',
+        detail: { days: [addDays(weekStart, 0), addDays(weekStart, 1)] }, createdAt: new Date().toISOString(), digested: true },
+      { id: 'a2', studentId: 'c2-s3', studentName: 'Đặng Minh Khôi', className: store.classes[1].name, kind: 'low_completion',
+        detail: { completed: 2, assignable: 5 }, createdAt: new Date().toISOString(), digested: false },
     ],
     pendingGrading: demoGradingQueue().length,
   };

@@ -180,6 +180,17 @@ describe('notification dispatcher (FR-F04, FR-G01)', () => {
     expect(d.store.queue[0]).toMatchObject({ status: 'failed', lastError: 'no_channel' });
   });
 
+  it('task edit notice opens the edited task in one tap (FR-C07, FR-D01)', async () => {
+    setLocal('2026-12-09', '10:00');
+    d.store.studentUsers.set(DEMO.studentMinh, 'user-minh');
+    d.store.pushSubs.set('user-minh', [{ endpoint: 'https://push.example.test/minh', keys: { p256dh: 'k', auth: 'a' } }]);
+    const taskId = '70000000-0000-4000-8000-000000000001';
+    d.store.enqueue({ tenantId: DEMO.tenant, recipientUser: 'user-minh', studentId: DEMO.studentMinh, kind: 'task_edited', payload: { task_id: taskId, title: 'Essay 2' }, dedupeKey: 'te' });
+    await tick();
+    expect(d.fakePush.sent).toEqual([expect.objectContaining({ url: `https://app.example.test/task/${taskId}`, title: 'Nhiệm vụ đã thay đổi' })]);
+    expect(d.fakePush.sent[0].body).toContain('Essay 2');
+  });
+
   it('serves the VAPID public key (null when push is off)', async () => {
     expect((await call('GET', '/api/push/public-key')).json).toEqual({ publicKey: 'BDemoVapidPublicKey' });
     d.config.vapidPublicKey = null;

@@ -9,6 +9,7 @@ import { currentWeek } from './dates.ts';
 import * as demo from './demo.ts';
 import { isDemo, supabase } from './supabase.ts';
 import type {
+  AlertView,
   CalendarCell, ChallengePayload, ClassCalendar, ClassDetail, ClassGrid, ClassInput, ClassSummary, GradeView, GradingItem,
   GradingSubmission, GuardianReport, ReportReviewRow, StudentProfile, StudentRecord, StudentWeek, SubmissionVersion,
   TaskDetail, TaskItem, TeacherDashboard, TemplateSummary,
@@ -101,7 +102,8 @@ export async function getTeacherDashboard(): Promise<TeacherDashboard> {
   const [enrollments, challenges, alertsRes, pendingRes] = await Promise.all([
     loadEnrollments(ids),
     loadWeekTasks(weekStart, ids),
-    db().from('teacher_alerts').select('id, kind, student:students(full_name), class:classes(name)').eq('week_start', weekStart),
+    db().from('teacher_alerts').select('id, kind, detail, created_at, digested_at, student_id, student:students(full_name), class:classes(name)')
+      .eq('week_start', weekStart).order('created_at', { ascending: false }),
     db().from('submissions').select('id, tasks!inner(skill)', { count: 'exact', head: true })
       .in('status', ['submitted', 'late']).in('tasks.skill', ['writing', 'speaking']),
   ]);
@@ -130,8 +132,13 @@ export async function getTeacherDashboard(): Promise<TeacherDashboard> {
     };
   });
 
-  const alerts = (check(alertsRes) as unknown as { id: string; kind: 'consecutive_missed' | 'low_completion'; student: { full_name: string }; class: { name: string } }[])
-    .map((a) => ({ id: a.id, kind: a.kind, studentName: a.student.full_name, className: a.class.name }));
+  const alerts = (check(alertsRes) as unknown as {
+    id: string; kind: AlertView['kind']; detail: AlertView['detail'] | null; created_at: string; digested_at: string | null;
+    student_id: string; student: { full_name: string }; class: { name: string };
+  }[]).map((a): AlertView => ({
+    id: a.id, kind: a.kind, studentId: a.student_id, studentName: a.student.full_name, className: a.class.name,
+    detail: a.detail ?? {}, createdAt: a.created_at, digested: !!a.digested_at,
+  }));
 
   if (pendingRes.error) throw new Error(pendingRes.error.message);
   return { weekStart, classes: summaries, grids, alerts, pendingGrading: pendingRes.count ?? 0 };

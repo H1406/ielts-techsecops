@@ -19,6 +19,7 @@ import StudentProfile from './StudentProfile.tsx';
 import StudentCalendar from './StudentCalendar.tsx';
 import StudentTask from './StudentTask.tsx';
 import TeacherCalendar from './TeacherCalendar.tsx';
+import TeacherDashboard from './TeacherDashboard.tsx';
 
 function at(path: string, el: ReactNode, pattern = path.split('?')[0], role: 'owner' | 'student' | null = 'owner') {
   if (role) localStorage.setItem('teachsecops.demoRole', role);
@@ -214,6 +215,20 @@ describe('weekly report review (FR-H04)', () => {
     // BR-12: once sent there is nothing left to edit or send
     await waitFor(() => expect(within(card as HTMLElement).queryByRole('button', { name: 'Gửi ngay' })).toBeNull());
     confirm.mockRestore();
+  });
+});
+
+describe('teacher alerts on the dashboard (BR-11, FR-G04)', () => {
+  it('lists alerts with tenant thresholds, the facts behind them and a link to the student', async () => {
+    at('/teacher', <TeacherDashboard />);
+    const item = (await screen.findByRole('link', { name: 'Đỗ Gia Huy' })).closest('li')!;
+    expect(within(item).getByRole('link')).toHaveAttribute('href', '/teacher/students/c1-s3');
+    expect(within(item).getByText(/Chưa nộp 2 ngày liên tiếp/)).toBeInTheDocument();
+    expect(within(item).getByText(/^Ngày chưa xong: T2 /)).toBeInTheDocument();
+    const low = screen.getByRole('link', { name: 'Đặng Minh Khôi' }).closest('li')!;
+    expect(within(low).getByText(/Hoàn thành dưới 50% đến Thứ 5/)).toBeInTheDocument();
+    expect(within(low).getByText('Đã xong 2/5 nhiệm vụ')).toBeInTheDocument();
+    expect(within(low).getByText('Mới')).toBeInTheDocument();
   });
 });
 

@@ -3,14 +3,16 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ErrorBox, Loading, Pct } from '../components/States.tsx';
 import { StatusChip } from '../components/StatusChip.tsx';
-import { getTeacherDashboard } from '../lib/api.ts';
+import { getTeacherDashboard, tenantSettings } from '../lib/api.ts';
+import { useCan } from '../lib/auth.tsx';
 import { currentWeek, formatDate } from '../lib/dates.ts';
 import { useAsync } from '../lib/useAsync.ts';
-import type { ClassGrid } from '../lib/types.ts';
+import type { AlertView, ClassGrid } from '../lib/types.ts';
 
 /** FR-I01: answer "who didn't submit yesterday?" within 30 seconds of opening the app. */
 export default function TeacherDashboard() {
   const { t } = useTranslation();
+  const can = useCan();
   const { data, loading, error, reload } = useAsync(getTeacherDashboard);
   if (loading) return <Loading />;
   if (error || !data) return <ErrorBox onRetry={reload} />;
@@ -37,23 +39,43 @@ export default function TeacherDashboard() {
 
       <Yesterday grids={data.grids} />
 
-      <section className="card">
-        <h2>{t('teacher.alerts')}</h2>
-        {data.alerts.length === 0 ? <p className="muted">{t('teacher.noAlerts')}</p> : (
-          <ul className="list">
-            {data.alerts.map((a) => (
-              <li key={a.id} className="list__item">
-                <strong>{a.studentName}</strong>
-                <span className="muted small">{a.className}</span>
-                <span className="badge badge--warn">{t(`teacher.alertKind.${a.kind}`)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {can('alert.read') && <Alerts alerts={data.alerts} />}
 
       {data.grids.map((g) => <WeekGrid key={g.classId} grid={g} />)}
     </div>
+  );
+}
+
+/** FR-G04 "+ dashboard": this week's BR-11 alerts with the facts behind them; thresholds come from tenant settings. */
+function Alerts({ alerts }: { alerts: AlertView[] }) {
+  const { t } = useTranslation();
+  const s = tenantSettings();
+  const label = (a: AlertView) => a.kind === 'consecutive_missed'
+    ? t('teacher.alertKind.consecutive_missed', { count: s.alerts.consecutiveMissedDays })
+    : t('teacher.alertKind.low_completion', { pct: s.alerts.lowCompletion.thresholdPct, day: t(`weekdayLong.${s.alerts.lowCompletion.isoDow}`) });
+  const facts = (a: AlertView) => {
+    if (a.detail.days?.length) return t('teacher.alertDays', { days: a.detail.days.map((d) => `${t(`weekday.${isoDowOf(d)}`)} ${formatDate(d)}`).join(', ') });
+    if (a.detail.assignable !== undefined) return t('teacher.alertDone', { done: a.detail.completed ?? 0, total: a.detail.assignable });
+    return null;
+  };
+  return (
+    <section className="card stack">
+      <h2>{t('teacher.alerts')}</h2>
+      <p className="small muted">{t('teacher.alertsHint', { time: s.alerts.digestTime })}</p>
+      {alerts.length === 0 ? <p className="muted">{t('teacher.noAlerts')}</p> : (
+        <ul className="list">
+          {alerts.map((a) => (
+            <li key={a.id} className="list__item">
+              <Link to={`/teacher/students/${a.studentId}`}><strong>{a.studentName}</strong></Link>
+              <span className="muted small">{a.className}</span>
+              <span className="badge badge--warn"><span aria-hidden="true">⚠ </span>{label(a)}</span>
+              {!a.digested && <span className="badge">{t('teacher.alertNew')}</span>}
+              {facts(a) && <span className="small">{facts(a)}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 

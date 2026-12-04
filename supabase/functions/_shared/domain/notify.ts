@@ -30,6 +30,7 @@ export const NOTIFY_TEXT = {
     failedBody: 'Một báo cáo tuần không gửi được qua Zalo sau 3 lần thử. Mở màn hình báo cáo để gửi lại.',
     editedTitle: 'Nhiệm vụ đã thay đổi',
     editedBody: 'Giáo viên vừa sửa một nhiệm vụ của bạn. Mở ứng dụng để xem.',
+    editedOne: (title: string) => `Giáo viên vừa sửa nhiệm vụ "${title}". Mở để xem nội dung và hạn nộp mới.`,
     customTitle: 'Thông báo từ giáo viên',
     openApp: 'Mở ứng dụng',
   },
@@ -57,8 +58,11 @@ export function renderNotification(kind: NotificationKind, payload: Record<strin
       return { title: t.reviewTitle, body: t.reviewBody(asNumber(payload.count)), path: '/teacher/reports', tag: 'review' };
     case 'report_failed':
       return { title: t.failedTitle, body: t.failedBody, path: '/teacher/reports', tag: 'report_failed' };
-    case 'task_edited':
-      return { title: t.editedTitle, body: t.editedBody, path: '/', tag: 'task_edited' };
+    case 'task_edited': { // FR-C07
+      const id = typeof payload.task_id === 'string' && /^[0-9a-f-]{36}$/i.test(payload.task_id) ? payload.task_id : null;
+      const title = typeof payload.title === 'string' ? payload.title : null;
+      return { title: t.editedTitle, body: title ? t.editedOne(title) : t.editedBody, path: id ? `/task/${id}` : '/', tag: `task_edited:${id ?? ''}` };
+    }
     default:
       return { title: t.customTitle, body: typeof payload.text === 'string' ? payload.text : '', path: '/', tag: 'custom' };
   }

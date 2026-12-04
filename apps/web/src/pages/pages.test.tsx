@@ -19,6 +19,7 @@ describe('views (demo mode)', () => {
     expect(await screen.findByText('Vào vai giáo viên')).toBeInTheDocument();
   });
   it('teacher dashboard shows class grid with labelled statuses', async () => {
+    localStorage.setItem('teachsecops.demoRole', 'owner'); // the alert list needs alert.read
     at('/teacher', <TeacherDashboard />);
     expect(await screen.findByText('Tổng quan tuần')).toBeInTheDocument();
     expect(screen.getByText('Đỗ Gia Huy', { selector: 'strong' })).toBeInTheDocument();

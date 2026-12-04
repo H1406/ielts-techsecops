@@ -29,6 +29,10 @@ describe('notifications rendering', () => {
     expect(renderNotification('report_review', { count: 4 }).body).toContain('4');
     expect(renderNotification('report_failed', {}).path).toBe('/teacher/reports');
     expect(renderNotification('task_edited', {}).path).toBe('/');
+    const edited = renderNotification('task_edited', { task_id: '70000000-0000-0000-0000-0000000000d1', title: 'Essay (v2)' });
+    expect(edited).toMatchObject({ path: '/task/70000000-0000-0000-0000-0000000000d1', tag: 'task_edited:70000000-0000-0000-0000-0000000000d1' });
+    expect(edited.body).toContain('Essay (v2)');
+    expect(renderNotification('task_edited', { task_id: '../../evil' }).path).toBe('/');
     expect(renderNotification('custom', { text: 'Hi' }).body).toBe('Hi');
     expect(renderNotification('custom', {}).body).toBe('');
   });

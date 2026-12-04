@@ -225,7 +225,8 @@ Migrations: `0100` tenancy + permission matrix · `0200` classes/students/guardi
 (`zalo_link_codes`, `zalo_chats`, `zalo_outbox`, `zalo_inbound_events`; staff RPCs `zalo_create_link_code`,
 `zalo_unlink_chat`, `zalo_retry_delivery`; service RPCs for redeem/consent/claim/result/enqueue) · `0900` alert job API
 (`job_alert_candidates`, `job_record_alert`, `job_teacher_digest`, `job_review_reminder`), graded-notice batching trigger,
-notification dispatch (`notif_claim`, `notif_result`), `deletion_log` + `delete_student_data` (FR-K02, audit redaction).
+notification dispatch (`notif_claim`, `notif_result`), `deletion_log` + `delete_student_data` (FR-K02, audit redaction) ·
+`1000` task-edit notices (FR-C07: trigger on `task_edits`, one per task × student × day).
 
 Guardian links have the form `https://<app>/r#<token>`: the token sits in the URL fragment so it never
 reaches server, CDN or proxy logs; the page POSTs it to `POST /api/guardian/report`.
@@ -344,8 +345,10 @@ are set), `POST /api/reports/{id}/send` + delivery status and retry on the revie
 `DELETE /api/students/{id}` removing Storage files, data, orphan guardians and login, redacting the audit trail and
 logging a 30-day backup expiry (FR-K02, SEC-06), `GET /api/push/public-key` + opt-in card and `public/push-sw.js`.
 
-Next: task-edit notices to students (FR-C07, `task_edits` is logged but not yet notified), G05 templated message from an
-alert, alerts list on the teacher dashboard (G04 "+ dashboard"), file download in export (K01 lists paths only),
+Also: task-edit notices to enrolled students with a deep link to the task (FR-C07), and the dashboard alert list with
+tenant thresholds, missed days / done-of-assigned, a "new" (not yet digested) badge and a link to the student (FR-G04).
+
+Next: G05 templated message from an alert, file download in export (K01 lists paths only),
 gradedThisWeek / gradedSinceLastReport in drafted reports (FR-H02, BR-12).
 
 ## 9. Conventions

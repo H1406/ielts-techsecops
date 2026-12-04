@@ -76,12 +76,16 @@
     "completion": "Hoàn thành",
     "noTask": "Không có bài",
     "alertKind": {
-      "consecutive_missed": "Chưa nộp 2 ngày liên tiếp",
-      "low_completion": "Hoàn thành dưới 50% đến Thứ 5"
+      "consecutive_missed": "Chưa nộp {{count}} ngày liên tiếp",
+      "low_completion": "Hoàn thành dưới {{pct}}% đến {{day}}"
     },
     "openCalendar": "Mở lịch lớp",
     "notSubmitted": "Chưa nộp bài {{day}}",
-    "allSubmitted": "Tất cả học viên đã nộp."
+    "allSubmitted": "Tất cả học viên đã nộp.",
+    "alertDays": "Ngày chưa xong: {{days}}",
+    "alertDone": "Đã xong {{done}}/{{total}} nhiệm vụ",
+    "alertNew": "Mới",
+    "alertsHint": "Kiểm tra lúc 00:05 mỗi ngày; gửi tóm tắt lúc {{time}}. Mỗi loại cảnh báo tối đa 1 lần/học viên/tuần."
   },
   "classes": {
     "title": "Lớp học",
