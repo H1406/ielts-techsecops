@@ -319,9 +319,18 @@ classes list/detail, student "Today", guardian report). Demo mode runs the web a
 Zalo PR: routed `api` function (Hono + OpenAPI + Swagger UI) replacing the three single-purpose functions;
 Zalo bot webhook, linking, consent, reminders (BR-08) and weekly report sending with retries/tracking (FR-H05).
 
-Next: web push/email channels (FR-G01), teacher UI for Zalo linking + delivery status, alerts + 07:00 digest (BR-11), report review screen
-and sending with retries (FR-H04/H05), challenge authoring UI with templates (FR-C), W/S submission UI with
-audio recording and photo upload (FR-D02/D03), grading queue (FR-F), CSV import (FR-B02), data export/delete (FR-K).
+Frontend PR: Google sign-in polish + invite acceptance (`/invite#token`, FR-A01/B03), class calendar
+(`/teacher/calendar`, student × day × task status, week/day views) and student calendar (`/calendar`), student task
+page (FR-D02 text with 10 s autosave or ≤ 5 compressed photos, FR-D03 in-browser recording/upload, D04, D05, D06),
+grading queue + 4-criteria form (FR-F01/F02), challenge authoring with templates / last week / copy to classes
+(FR-C01–C05, C07 via DB trigger), class create/edit/archive (B01), add students + CSV import (B02, `domain/csv.ts`),
+student profile with assessments/progress (J01/J02), private notes (B05), guardians + consent status, Zalo link codes,
+report review (FR-H04: note, hold, approve, approve all), tenant settings (NFR-M02) and export JSON/CSV (FR-K01).
+Every screen works in demo mode through the in-memory store in `apps/web/src/lib/demo.ts`.
+
+Next: web push/email channels (FR-G01), BR-11 alert detection + 07:00 digest job, review_reminder job, "send now"
+API for single reports (FR-H04) and delivery status in the review screen, grading notification delivery (FR-F04),
+student deletion incl. files and backups (FR-K02), file download in export (K01 lists paths only).
 
 ## 9. Conventions
 

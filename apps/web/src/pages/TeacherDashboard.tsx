@@ -1,4 +1,4 @@
-import { isoDowOf } from '@domain/mod.ts';
+import { addDays, isoDowOf, notSubmittedOn } from '@domain/mod.ts';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ErrorBox, Loading, Pct } from '../components/States.tsx';
@@ -35,6 +35,8 @@ export default function TeacherDashboard() {
         </div>
       </section>
 
+      <Yesterday grids={data.grids} />
+
       <section className="card">
         <h2>{t('teacher.alerts')}</h2>
         {data.alerts.length === 0 ? <p className="muted">{t('teacher.noAlerts')}</p> : (
@@ -60,7 +62,10 @@ function WeekGrid({ grid }: { grid: ClassGrid }) {
   const { today } = currentWeek();
   return (
     <section className="card">
-      <h2>{grid.className}</h2>
+      <div className="row row--between">
+        <h2>{grid.className}</h2>
+        <Link to={`/teacher/calendar?class=${grid.classId}`}>{t('teacher.openCalendar')}</Link>
+      </div>
       <div className="table-scroll" tabIndex={0} role="region" aria-label={t('teacher.gridCaption', { name: grid.className })}>
         <table className="grid">
           <caption className="sr-only">{t('teacher.gridCaption', { name: grid.className })}</caption>
@@ -92,6 +97,32 @@ function WeekGrid({ grid }: { grid: ClassGrid }) {
           </tbody>
         </table>
       </div>
+    </section>
+  );
+}
+
+/** FR-I01: "who didn't submit yesterday?" answered at a glance (last task day before today). */
+function Yesterday({ grids }: { grids: ClassGrid[] }) {
+  const { t } = useTranslation();
+  const { today } = currentWeek();
+  let day = addDays(today, -1);
+  if (isoDowOf(day) === 7) day = addDays(day, -1); // Sunday has no tasks (BR-01)
+  const missing = grids.flatMap((g) => notSubmittedOn(g.rows, day).map((r) => ({ ...r, className: g.className })));
+  const hadTasks = grids.some((g) => g.rows.some((r) => r.cells.some((c) => c.date === day && c.statuses.length > 0)));
+  if (!hadTasks) return null;
+  return (
+    <section className="card">
+      <h2>{t('teacher.notSubmitted', { day: `${t(`weekday.${isoDowOf(day)}`)} ${formatDate(day)}` })}</h2>
+      {missing.length === 0 ? <p className="muted">{t('teacher.allSubmitted')}</p> : (
+        <ul className="list">
+          {missing.map((r) => (
+            <li key={`${r.className}-${r.studentId}`} className="list__item">
+              <Link to={`/teacher/students/${r.studentId}`}><strong>{r.name}</strong></Link>
+              <span className="muted small">{r.className}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

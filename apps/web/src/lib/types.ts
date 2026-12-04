@@ -1,4 +1,4 @@
-import type { EvidenceType, ReportData, Skill, SubmissionStatus } from '@domain/mod.ts';
+import type { AssessmentRow, EvidenceType, LateReason, ReportData, Skill, SubmissionStatus } from '@domain/mod.ts';
 
 export interface TenantContext {
   tenantId: string;
@@ -47,6 +47,8 @@ export interface TaskItem {
   estMinutes: number;
   evidenceType: EvidenceType;
   status: SubmissionStatus;
+  /** First qualifying evidence time (FR-D05), for the on-time rate. */
+  evidenceAt?: string | null;
 }
 
 export interface ClassDetail {
@@ -63,3 +65,130 @@ export interface StudentWeek {
 }
 
 export type GuardianReport = ReportData & { bodyText: string };
+
+// ------------------------------------------------------------------ calendars
+
+export type CalendarTask = Omit<TaskItem, 'status' | 'evidenceAt'>;
+
+export interface CalendarCell { status: SubmissionStatus; evidenceAt: string | null }
+
+/** Teacher view: one class, one week, every student × task status (FR-I01). */
+export interface ClassCalendar {
+  classId: string;
+  className: string;
+  weekStart: string;
+  theme: string | null;
+  tasks: CalendarTask[];
+  rows: { studentId: string; name: string; byTask: Record<string, CalendarCell> }[];
+}
+
+// ------------------------------------------------------------------ student work (FR-D)
+
+export interface SubmissionVersion { createdAt: string; wordCount: number | null; files: string[]; audioSeconds: number | null; isDraft: boolean; bodyText: string | null }
+
+export interface GradeView { overall: number | null; criteria: Record<string, number> | null; comment: string | null }
+
+export interface TaskDetail {
+  task: TaskItem & { prompt: string; minWords: number | null; minAudioSeconds: number | null; promptMedia: { type: 'image' | 'link'; url: string }[] };
+  weekStart: string;
+  submissionId: string | null;
+  draftText: string;
+  lateReason: LateReason | null;
+  versions: SubmissionVersion[];
+  grade: GradeView | null;
+}
+
+// ------------------------------------------------------------------ grading (FR-F)
+
+export interface GradingItem {
+  submissionId: string;
+  studentName: string;
+  classId: string;
+  className: string;
+  taskTitle: string;
+  skill: 'writing' | 'speaking';
+  taskDate: string;
+  status: SubmissionStatus;
+  evidenceAt: string | null;
+}
+
+export interface GradingSubmission {
+  item: GradingItem;
+  prompt: string;
+  bodyText: string | null;
+  wordCount: number | null;
+  /** Signed URLs (or demo placeholders) of the latest version's files. */
+  files: { name: string; url: string; kind: 'image' | 'audio' }[];
+  audioSeconds: number | null;
+  versionCount: number;
+}
+
+// ------------------------------------------------------------------ authoring (FR-C)
+
+export interface TaskDraftInput {
+  key: string;
+  /** Set when editing a saved task (kept so edits of released tasks are logged, FR-C07). */
+  id?: string;
+  dayOffset: number; // 0 = Monday … 5 = Saturday
+  skill: Skill;
+  evidenceType: EvidenceType;
+  title: string;
+  prompt: string;
+  estMinutes: number;
+  dueTime: string; // 'HH:MM' on the task day
+  minWords: number | null;
+  minAudioSeconds: number | null;
+}
+
+export interface VocabInput { term: string; meaning: string; example: string }
+
+export interface ChallengePayload {
+  theme: string;
+  vocab: VocabInput[];
+  tasks: Omit<TaskDraftInput, 'key'>[];
+}
+
+export interface TemplateSummary { id: string; name: string; payload: ChallengePayload }
+
+// ------------------------------------------------------------------ class management (FR-B, FR-J)
+
+export interface StudentRecord {
+  id: string;
+  fullName: string;
+  birthYear: number | null;
+  email: string | null;
+  phone: string | null;
+  activated: boolean;
+}
+
+export interface GuardianRecord {
+  linkId: string;
+  guardianId: string;
+  fullName: string;
+  phone: string | null;
+  email: string | null;
+  relationship: string | null;
+  consentAt: string | null;
+}
+
+export interface StudentProfile {
+  student: StudentRecord;
+  assessments: (AssessmentRow & { id: string; reading: number | null; listening: number | null; writing: number | null; speaking: number | null })[];
+  notes: { id: string; body: string; createdAt: string }[];
+  guardians: GuardianRecord[] | null; // null when the caller may not see guardian contacts (assistant)
+}
+
+export interface ClassInput { name: string; bandMin: number | null; bandMax: number | null; term: string | null }
+
+// ------------------------------------------------------------------ weekly reports (FR-H04)
+
+export interface ReportReviewRow {
+  id: string;
+  studentId: string;
+  studentName: string;
+  classNames: string[];
+  weekStart: string;
+  status: 'draft' | 'held' | 'approved' | 'sent';
+  teacherNote: string | null;
+  data: ReportData;
+}

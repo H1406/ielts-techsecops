@@ -135,3 +135,7 @@ const TRANSITIONS: Record<Actor, Partial<Record<SubmissionStatus, SubmissionStat
 export function canTransition(actor: Actor, from: SubmissionStatus, to: SubmissionStatus): boolean {
   return TRANSITIONS[actor][from]?.includes(to) ?? false;
 }
+
+/** FR-D06: one-tap reasons for late/missed work (hidden from guardians, FR-I03). Mirrors the SQL CHECK. */
+export const LATE_REASONS = ['busy_exam', 'forgot', 'too_hard', 'unclear', 'network_device', 'other'] as const;
+export type LateReason = (typeof LATE_REASONS)[number];
