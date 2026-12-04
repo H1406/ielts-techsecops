@@ -10,3 +10,4 @@ export * from './challenge.ts';
 export * from './permissions.ts';
 export * from './report.ts';
 export * from './schedule.ts';
+export * from './zalo.ts';

@@ -118,9 +118,9 @@ M = must, S = should, C = could. Acceptance criteria are in the SRS; key thresho
 
 **F. W/S grading** — F01 (M,R1) grading queue filtered by class/skill/day; next item in 1 tap; pending count on teacher home. F02 (M,R1) 4 IELTS criteria (W: TA/TR, CC, LR, GRA; S: FC, LR, GRA, P), 0–9 step 0.5, or comment-only (still → `graded`); overall auto-computed with IELTS rounding. F03 (S,R2) inline annotations, ≤ 2 min voice feedback, comment bank. F04 (M,R1) notify student when graded. F05 (C,R2) TA draft grades, teacher approves.
 
-**G. Reminders & alerts** — G01 (M,R1) reminders per BR-08 via web push, email or Zalo (Q2); ≥ 99% leave within ±5 min. G02 (M,R1) reminder names the task + deep link; **never contains scores**. G03 (M,R1) student toggles each reminder type; teacher sees who turned them off. G04 (M,R1) BR-11 alerts as one 07:00 digest + dashboard. G05 (S,R1) send a templated message to the student from an alert (≤ 2 actions).
+**G. Reminders & alerts** — G01 (M,R1) reminders per BR-08 via Zalo (Q2 decided; web push/email later); ≥ 99% leave within ±5 min. G02 (M,R1) reminder names the task + deep link; **never contains scores**. G03 (M,R1) student toggles each reminder type; teacher sees who turned them off. G04 (M,R1) BR-11 alerts as one 07:00 digest + dashboard. G05 (S,R1) send a templated message to the student from an alert (≤ 2 actions).
 
-**H. Weekly guardian report** — H01 (M,R1) drafts per BR-10 for every valid recipient; 100% ready by 12:15 Sunday. H02 (M,R1) fixed content: completion + on-time rate, done/assigned by skill, 4-week trend, grades this week, missed tasks, optional 1-line teacher note; ≤ 150 words excluding numbers, exactly 1 chart. H03 (M,R1) template-generated text; every number from the week's frozen snapshot; matches teacher dashboard 100%. H04 (M,R1) review screen: by class, edit note, hold, send one or "send all" (40 reports ≤ 5 min). H05 (M,R1) deliver via guardian channel (Zalo or email, Q2) with detail link; track delivered/opened; retry 3× within 2 h, then tell the teacher; ≥ 98% delivered. H06 (S,R1) student gets their own copy. H07 (C,R2) end-of-course PDF.
+**H. Weekly guardian report** — H01 (M,R1) drafts per BR-10 for every valid recipient; 100% ready by 12:15 Sunday. H02 (M,R1) fixed content: completion + on-time rate, done/assigned by skill, 4-week trend, grades this week, missed tasks, optional 1-line teacher note; ≤ 150 words excluding numbers, exactly 1 chart. H03 (M,R1) template-generated text; every number from the week's frozen snapshot; matches teacher dashboard 100%. H04 (M,R1) review screen: by class, edit note, hold, send one or "send all" (40 reports ≤ 5 min). H05 (M,R1) deliver via guardian channel (**Zalo**, Q2: groups + 1:1; see §8 "Zalo channel") with detail link; track delivered/opened; retry 3× within 2 h, then tell the teacher; ≥ 98% delivered. H06 (S,R1) student gets their own copy. H07 (C,R2) end-of-course PDF.
 
 **I. Dashboards** — I01 (M,R1) teacher: student × day grid of current week, status colours **with text labels**, class completion, alerts, pending grading; "who didn't submit yesterday" ≤ 30 s. I02 (M,R2) student dashboard. I03 (M,R2) guardian dashboard. I04 (S,R2) engagement analytics with sample size and "correlation, not causation". I05 (S,R2) completion vs band progress scatter, teacher only, no ranking. I06 (C,R2) CSV export (UTF-8, Vietnamese-safe in Excel).
 
@@ -171,8 +171,9 @@ service-role key only in Edge Functions, guardian tokens stored **hashed** (SHA-
 | Database | **Supabase Postgres** with **Row Level Security** | Tenant isolation enforced in the DB, not just the API, so a missed check in app code can't leak data across tenants. Managed backups/PITR cover NFR-R04. |
 | Auth | **Supabase Auth**: Google OAuth (teachers), email OTP / magic link and phone OTP (FR-A01), invite links | No auth server to run; OTP expiry configurable to 5 min. |
 | API (CRUD) | **PostgREST via `supabase-js`**, guarded by RLS | Most R1 screens are permissioned reads/writes; no hand-written CRUD layer to maintain. |
-| API (privileged / logic) | **Supabase Edge Functions (Deno, TypeScript)** | Guardian token view, invite acceptance, scheduled jobs, report delivery. Same language as the frontend; shared pure domain code. |
-| Scheduling | **pg_cron → `scheduler` Edge Function** every 5 min, idempotent via `job_runs` | Meets NFR-R02 without a separate worker. |
+| API (privileged / logic) | **One routed Supabase Edge Function `api`** (Deno, TypeScript) built with **Hono + `@hono/zod-openapi`**; OpenAPI at `/api/openapi.json`, **Swagger UI at `/api/docs`** | A separate route per function (guardian report, invites, scheduler tick, Zalo webhook, linking, delivery tracking, ops). Zod schemas validate input *and* generate the spec, so docs can't drift from code. One function = one cold start and one deploy; Hono runs unchanged on Deno, Node (tests) and Bun. |
+| Scheduling | **pg_cron → `POST /api/scheduler/tick`** every 5 min, idempotent via `job_runs` | Meets NFR-R02 without a separate worker. |
+| Messaging | **Zalo Bot Platform** (bot token, webhook, `sendMessage`), outbox table + dispatcher | Q2: parents on Zalo in class groups and 1:1. Free (Q9). See "Zalo channel". |
 | Files | **Supabase Storage**, private buckets, paths prefixed `tenant_id/` with storage RLS | Audio/photos for W/S; signed URLs only. |
 | Frontend | **React 19 + Vite + TypeScript**, React Router, i18next, `vite-plugin-pwa` | Fast mobile PWA; code-split routes for NFR-P01. |
 | Tests | **Vitest** (+ coverage v8), SQL RLS tests run against Postgres | NFR-M01. |
@@ -186,6 +187,7 @@ Firebase (no relational model / RLS for the reporting queries).
 CLAUDE.md                     ← this file
 README.md                     ← quick start
 docs/setup-supabase-oauth.md  ← manual console steps (Google Cloud + Supabase dashboard)
+docs/setup-zalo-bot.md        ← Zalo research, decision, limits, bot setup
 supabase/
   config.toml                 ← local Supabase config (auth providers, OTP expiry, redirect URLs)
   migrations/                 ← ordered SQL; never edit a migration that has been applied in prod
@@ -194,11 +196,17 @@ supabase/
   functions/
     _shared/domain/           ← PURE business rules (no I/O). Shared with the web app via the `@domain` alias.
                                 (config, time, submission, completion, bands, reminders, alerts, challenge,
-                                 permissions, report, schedule — each with a *.test.ts)
-    _shared/*.ts              ← Supabase clients, CORS, structured logger
-    guardian-report/          ← GET report data for a guardian token (FR-A03, FR-H, FR-I03)
-    accept-invite/            ← link an auth user to a student/assistant/guardian invite (FR-A01, FR-B03)
-    scheduler/                ← cron entry point: release, remind, mark missed, freeze, draft, send, digest
+                                 permissions, report, schedule, zalo — each with a *.test.ts)
+    api/                      ← THE Edge Function: Hono app, one route file per function
+      index.ts                ← Deno entry: wires Supabase repos + Zalo client from env
+      app.ts                  ← createApp(deps): middleware, error shape, OpenAPI doc, Swagger UI
+      deps.ts                 ← ports: AdminRepo (service role), UserRepo (caller JWT/RLS), ZaloBot
+      routes/                 ← health, guardian, invites, scheduler, zalo_webhook, zalo_links, ops
+      services/               ← scheduler tick, weekly reports + reminders enqueue, outbox dispatcher, bot commands
+      repo/supabase.ts        ← supabase-js implementations of the ports
+      zalo/client.ts          ← Zalo Bot API client
+      dev/                    ← in-memory ports + fake bot (tests) and `deno task api:dev` Swagger demo
+      *.test.ts               ← Vitest route tests (run with npm test)
 apps/web/                     ← React + Vite PWA
   src/i18n/locales/vi.json    ← ALL UI strings (NFR-L01)
   src/lib/                    ← supabase client, auth context, data access
@@ -211,10 +219,12 @@ Migrations: `0100` tenancy + permission matrix · `0200` classes/students/guardi
 `0300` challenges/tasks/submissions/grades/assessments + student RPCs (`save_draft`, `submit_work`,
 `self_mark`, `set_late_reason`) · `0400` weekly loop (snapshots, reports, deliveries, notifications, alerts,
 `job_runs`, `freeze_week`) · `0500` RLS · `0600` storage buckets + policies · `0700` service-role job API
-(`job_claim`, `job_finish`, `job_release_tasks`, `job_freeze_week`) and `issue_guardian_token`.
+(`job_claim`, `job_finish`, `job_release_tasks`, `job_freeze_week`) and `issue_guardian_token` · `0800` Zalo bot
+(`zalo_link_codes`, `zalo_chats`, `zalo_outbox`, `zalo_inbound_events`; staff RPCs `zalo_create_link_code`,
+`zalo_unlink_chat`, `zalo_retry_delivery`; service RPCs for redeem/consent/claim/result/enqueue).
 
 Guardian links have the form `https://<app>/r#<token>`: the token sits in the URL fragment so it never
-reaches server, CDN or proxy logs; the page POSTs it to `guardian-report`.
+reaches server, CDN or proxy logs; the page POSTs it to `POST /api/guardian/report`.
 
 ### Data model (all tenant data carries `tenant_id`)
 
@@ -251,7 +261,7 @@ Helper functions (SECURITY DEFINER, `search_path` pinned) in schema `app`:
 
 Policy pattern: staff access via `has_perm`/`can_class`; students only see rows tied to their own
 `student_id` and tasks of classes they're enrolled in; guardians **have no direct table access** —
-they read through the `guardian-report` Edge Function, which validates the token hash with the service
+they read through `POST /api/guardian/report`, which validates the token hash with the service
 role and returns only FR-I03-allowed fields. `audit_log`, `weekly_reports` after send, and `job_runs`
 are not updatable by any client role.
 
@@ -267,10 +277,38 @@ are not updatable by any client role.
 | `freeze_week` | Sun 12:00 | mark `missed`, write `weekly_snapshots` (BR-05, BR-10) |
 | `draft_reports` | Sun 12:05 | create `weekly_reports` drafts (FR-H01) |
 | `review_reminder` | Sun 18:00 | review_first mode only |
-| `send_reports` | Sun 19:00 | send per mode; retry 3× within 2 h (FR-H05) |
+| `send_reports` | Sun 19:00 | mark sendable reports `sent` per mode, enqueue Zalo deliveries (BR-09) + group notice |
+| *(every tick)* Zalo dispatcher | every 5 min | send due `zalo_outbox` rows; quiet-hour deferral; retry 3× within 2 h (FR-H05) |
 
 The scheduler runs every 5 min, computes which jobs are due per tenant from `tenants.settings`, and
 inserts into `job_runs` with `ON CONFLICT DO NOTHING` before doing work.
+
+### Zalo channel (Q2: groups + individuals)
+
+Product: **Zalo Bot Platform** (token bot, like Telegram/Discord). Rejected for now: OA API (paid package, free
+messaging only within 48 h of the parent's last interaction, misses Sunday reports) and ZNS (paid templates to a
+phone number, no groups). ZNS is the future fallback for parents who never message the bot. Full comparison
+and sources: `docs/setup-zalo-bot.md`.
+
+- **Linking**: staff call `POST /api/zalo/link-codes` → one-time code (10 chars, ~49 bits, 72 h, hash stored,
+  a new code revokes the old). Parent sends `/link <code>` to the bot privately; a class group sends
+  `@bot /link <code>`. Personal codes only redeem in private chats, class codes only in groups (also a DB CHECK).
+- **Consent** (FR-B03, BR-09): a guardian linked via Zalo is asked to reply `/dongy`; recorded in
+  `guardian_links.consent_record` (`via: 'zalo_bot'`, Zalo user id, display name, text version, time).
+- **Privacy rule** (BR-06): a group receives only class-level messages (task titles/due times, "reports were
+  sent privately"). A student's report only goes 1:1 to a consenting guardian or the student. A chat counts
+  as private only if Zalo says `PRIVATE`; anything else is a group (fail closed). The dispatcher refuses any
+  kind/chat mismatch (`kindMatchesChat`).
+- **Delivery** (FR-H05, NFR-R02): `zalo_outbox.dedupe_key` makes enqueueing idempotent; rows are leased
+  (`locked_until`) so concurrent ticks don't double-send. Quiet hours (tenant ∪ hard 22:00–07:00) defer
+  without counting an attempt. 3 retries at +10/+30/+80 min, then `failed` + `report_failed` notification for
+  holders of `report.send`. "Sent" = accepted by Zalo (no receipts exist); "opened" = report link opened.
+  Residual risk: a crash between Zalo accepting and the result write can resend once after the 2-min lease.
+- **Reminders**: student 1:1 reminders share the canonical BR-08 notification key, so the 2/day cap holds
+  across channels; group reminders are capped by their own dedupe key (morning/evening once per day).
+- **Limits**: Zalo group bots are an internal preview (`ZALO_GROUPS_ENABLED=false` turns groups off);
+  proactive group sends and group `chat_type` are undocumented; no rate limits or receipts documented;
+  text ≤ 2000 chars (split on lines).
 
 ### Implementation status (foundations PR)
 
@@ -278,8 +316,10 @@ Done: schema + RLS for all R1 entities, permission matrix, student submit/self-m
 enforcement, weekly freeze, idempotent job runner (release, freeze, draft reports), guardian report and
 invite Edge Functions, web views (login with Google/email OTP, onboarding, teacher dashboard grid,
 classes list/detail, student "Today", guardian report). Demo mode runs the web app without a backend.
+Zalo PR: routed `api` function (Hono + OpenAPI + Swagger UI) replacing the three single-purpose functions;
+Zalo bot webhook, linking, consent, reminders (BR-08) and weekly report sending with retries/tracking (FR-H05).
 
-Next: reminders + push/email delivery (BR-08, FR-G01), alerts + 07:00 digest (BR-11), report review screen
+Next: web push/email channels (FR-G01), teacher UI for Zalo linking + delivery status, alerts + 07:00 digest (BR-11), report review screen
 and sending with retries (FR-H04/H05), challenge authoring UI with templates (FR-C), W/S submission UI with
 audio recording and photo upload (FR-D02/D03), grading queue (FR-F), CSV import (FR-B02), data export/delete (FR-K).
 
@@ -331,18 +371,21 @@ npx supabase start          # local Supabase stack (needs Docker)
 npx supabase db reset       # re-apply migrations + seed locally
 npx supabase functions serve
 npx supabase db push        # apply migrations to the linked cloud project
-npx supabase functions deploy guardian-report accept-invite scheduler
+npx supabase functions deploy api --no-verify-jwt   # routes verify JWTs themselves
+cd supabase/functions && deno task api:dev          # Swagger UI on in-memory data: http://localhost:8787/api/docs
 ```
 
 Environment (`apps/web/.env.local`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
-Edge Function secrets (`supabase secrets set`): `APP_BASE_URL`, `SCHEDULER_SECRET`; later email/Zalo/push keys.
+Edge Function secrets (`supabase secrets set`): `APP_BASE_URL`, `SCHEDULER_SECRET`, `OPS_SECRET`, `PUBLIC_API_URL`,
+`ZALO_BOT_TOKEN`, `ZALO_WEBHOOK_SECRET`, optional `ZALO_GROUPS_ENABLED` (default `true`), `ZALO_BOT_API_BASE`.
+`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` are injected by Supabase.
 
 ## 12. Open questions (unresolved — do not lock scope on these)
 
 | Code | Question | Current assumption in code |
 |---|---|---|
 | Q1 | Are some learners adults with no guardian? ("chị" in the post) | Yes: BR-09 18+ opt-in path is implemented; `students.birth_year` decides. |
-| Q2 | Parent/reminder channel: Zalo vs email (vs web push)? | Channel is an enum per recipient (`email`, `zalo`, `web_push`); only email + web push are planned first; Zalo needs an OA account and cost check. |
+| Q2 | Parent/reminder channel: Zalo vs email (vs web push)? | **Answered (Dec 2026): Zalo, both class groups and individual parents.** Implemented with the Zalo Bot Platform (§8 "Zalo channel"). Channel stays an enum per recipient so email/web push can be added. |
 | Q3 | Is "em Cốm" a human teaching assistant? | The `assistant` role exists with class scoping; nobody is forced to use it. |
 | Q4 | Is 30–60 min the real daily load? | Warning thresholds are tenant config (`dailyLoadMinutes`), warn-only. |
 | Q9 | Operating cost ceiling? | Supabase free/Pro tier + email provider; no paid SMS. Revisit before enabling Zalo ZNS. |

@@ -6,7 +6,7 @@ These steps happen in web consoles and cannot be scripted from this repo. Do the
 You will end up with:
 - a Supabase project (Singapore region) with the schema, RLS and storage buckets from `supabase/migrations`
 - Google sign-in for teachers, email OTP for everyone (FR-A01)
-- the three Edge Functions deployed and the scheduler running every 5 minutes
+- the `api` Edge Function deployed and the scheduler running every 5 minutes
 
 ---
 
@@ -60,8 +60,9 @@ npm install
 npx supabase login
 npx supabase link --project-ref <project-ref>
 npx supabase db push                      # applies supabase/migrations (tables, RLS, storage buckets)
-npx supabase functions deploy guardian-report accept-invite scheduler
-npx supabase secrets set APP_BASE_URL=https://<your-domain> SCHEDULER_SECRET=$(openssl rand -hex 32)
+npx supabase functions deploy api --no-verify-jwt   # one routed function; Swagger UI at /functions/v1/api/docs
+npx supabase secrets set APP_BASE_URL=https://<your-domain> SCHEDULER_SECRET=$(openssl rand -hex 32) OPS_SECRET=$(openssl rand -hex 32)
+# Zalo bot secrets: see docs/setup-zalo-bot.md
 ```
 
 Do **not** run `supabase/seed.sql` against production (it is demo data for local dev).
@@ -77,7 +78,7 @@ select vault.create_secret('<the SCHEDULER_SECRET value>', 'scheduler_secret');
 
 select cron.schedule('teachsecops-scheduler', '*/5 * * * *', $$
   select net.http_post(
-    url     := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/scheduler',
+    url     := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/api/scheduler/tick',
     headers := jsonb_build_object(
                  'Content-Type', 'application/json',
                  'x-scheduler-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'scheduler_secret')),

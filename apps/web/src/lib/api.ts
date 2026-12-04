@@ -160,7 +160,7 @@ export async function selfMarkTask(taskId: string): Promise<SubmissionStatus> {
 /** FR-A03: guardian report through the token-validating Edge Function (no account needed). */
 export async function getGuardianReport(token: string): Promise<GuardianReport | null> {
   if (isDemo) return demoGuardianReport(token);
-  const { data, error } = await db().functions.invoke('guardian-report', { body: { token } });
+  const { data, error } = await db().functions.invoke('api/guardian/report', { body: { token } });
   if (error) return null;
   return data as GuardianReport;
 }

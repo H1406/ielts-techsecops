@@ -59,13 +59,7 @@ skip_nonce_check = false
 enabled = true
 policy = "per_worker"
 
-# Guardians open reports without an account (FR-A03): token checked inside the function.
-[functions.guardian-report]
+# One routed function (`api`, Hono + OpenAPI). JWT is verified per route inside the function, because
+# the Zalo webhook, guardian links (FR-A03), pg_cron and Swagger UI carry no Supabase user JWT.
+[functions.api]
 verify_jwt = false
-
-# Called by pg_cron with a shared secret header, not a user JWT.
-[functions.scheduler]
-verify_jwt = false
-
-[functions.accept-invite]
-verify_jwt = true

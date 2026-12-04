@@ -1,6 +1,15 @@
 {
   "imports": {
-    "@supabase/supabase-js": "jsr:@supabase/supabase-js@2"
+    "@supabase/supabase-js": "jsr:@supabase/supabase-js@2",
+    "hono": "npm:hono@^4.10.0",
+    "hono/": "npm:/hono@^4.10.0/",
+    "@hono/zod-openapi": "npm:@hono/zod-openapi@^1.1.0",
+    "@hono/swagger-ui": "npm:@hono/swagger-ui@^0.6.0",
+    "zod": "npm:zod@^4.0.0"
+  },
+  "tasks": {
+    "api:dev": "deno run --allow-net --allow-env api/dev/server.ts",
+    "check": "deno check api/index.ts api/dev/server.ts"
   },
   "compilerOptions": { "strict": true }
 }
