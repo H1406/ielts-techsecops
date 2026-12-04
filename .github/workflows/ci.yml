@@ -31,4 +31,4 @@ jobs:
       - uses: denoland/setup-deno@v2
         with: { deno-version: v2.x }
       - working-directory: supabase/functions
-        run: deno check guardian-report/index.ts accept-invite/index.ts scheduler/index.ts
+        run: deno check api/index.ts api/dev/server.ts

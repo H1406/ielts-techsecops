@@ -1,9 +1,10 @@
 import { defineConfig } from 'vitest/config';
 
-// Root config: pure domain rules (NFR-M01 coverage gate ≥ 80% on calculation + permission modules).
+// Root config: pure domain rules (NFR-M01 coverage gate ≥ 80% on calculation + permission modules)
+// and the routed API (in-memory repositories, fake Zalo bot).
 export default defineConfig({
   test: {
-    include: ['supabase/functions/_shared/domain/**/*.test.ts'],
+    include: ['supabase/functions/_shared/domain/**/*.test.ts', 'supabase/functions/api/**/*.test.ts'],
     environment: 'node',
     coverage: {
       provider: 'v8',

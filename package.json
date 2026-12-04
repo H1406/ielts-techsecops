@@ -2,8 +2,12 @@
   "name": "ielts-teachsecops",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/web"],
-  "engines": { "node": ">=22" },
+  "workspaces": [
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "npm run dev -w apps/web",
     "build": "npm run build -w apps/web",
@@ -14,9 +18,13 @@
     "test:db": "scripts/test-db.sh"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "^5.1.2",
+    "@hono/swagger-ui": "^0.6.2",
+    "@hono/zod-openapi": "^1.6.3",
     "@types/node": "^24.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "hono": "^4.13.23",
     "typescript": "^5.9.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }

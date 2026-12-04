@@ -2,11 +2,15 @@
   "version": "5",
   "specifiers": {
     "jsr:@supabase/supabase-js@2": "2.120.0",
+    "npm:@hono/swagger-ui@0.6": "0.6.2_hono@4.13.23",
+    "npm:@hono/zod-openapi@^1.1.0": "1.6.3_hono@4.13.23_zod@4.6.7",
     "npm:@supabase/auth-js@2.120.0": "2.120.0",
     "npm:@supabase/functions-js@2.120.0": "2.120.0",
     "npm:@supabase/postgrest-js@2.120.0": "2.120.0",
     "npm:@supabase/realtime-js@2.120.0": "2.120.0",
-    "npm:@supabase/storage-js@2.120.0": "2.120.0"
+    "npm:@supabase/storage-js@2.120.0": "2.120.0",
+    "npm:hono@^4.10.0": "4.13.23",
+    "npm:zod@4": "4.6.7"
   },
   "jsr": {
     "@supabase/supabase-js@2.120.0": {
@@ -21,6 +25,36 @@
     }
   },
   "npm": {
+    "@asteasolutions/zod-to-openapi@9.1.0_zod@4.6.7": {
+      "integrity": "sha512-pLMeRgRYS7/vZIgAAkOe2P6+XGTifR1MT9pqDoxZ11EmcJJ+DPmdPqLN8ZZF4U8R9KHCCQCS9c2wtuE8wSrfkw==",
+      "dependencies": [
+        "openapi3-ts",
+        "zod"
+      ]
+    },
+    "@hono/swagger-ui@0.6.2_hono@4.13.23": {
+      "integrity": "sha512-EDLlBS+LwpAhhh5K45YH85Yyk9GJuD2E7rKdjTZsBObksXaBz+8jPsen5XZqOS9unw6H1CDq0LKzp0c51K6lsA==",
+      "dependencies": [
+        "hono"
+      ]
+    },
+    "@hono/zod-openapi@1.6.3_hono@4.13.23_zod@4.6.7": {
+      "integrity": "sha512-VYR82Y60plu8g3pN60OUXMVKpmxh3R04Qs++3DY9vtwZ9/sA/BRY0PcRIR+Z37/3itWtM7pYwT9bKiH9JhqV6Q==",
+      "dependencies": [
+        "@asteasolutions/zod-to-openapi",
+        "@hono/zod-validator",
+        "hono",
+        "openapi3-ts",
+        "zod"
+      ]
+    },
+    "@hono/zod-validator@0.9.1_hono@4.13.23_zod@4.6.7": {
+      "integrity": "sha512-iiv6w0qrIc0arfvCtUqBWsvl4fXjzaTcQcCJTTtCnkawF9HHGE+KjEl0ox3gQJ6rKZEgE3mLExlQCF72M+mNuw==",
+      "dependencies": [
+        "hono",
+        "zod"
+      ]
+    },
     "@supabase/auth-js@2.120.0": {
       "integrity": "sha512-gORJ9uYl2pmREaLi54wGWeFisPibvbYPEzMrzH1DKbdGBDiDRJ1Us0nVGkwCBQ9xt24ETD5TO+3tjKHaVNd2Gg==",
       "dependencies": [
@@ -56,16 +90,36 @@
         "tslib"
       ]
     },
+    "hono@4.13.23": {
+      "integrity": "sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg=="
+    },
     "iceberg-js@0.8.1": {
       "integrity": "sha512-1dhVQZXhcHje7798IVM+xoo/1ZdVfzOMIc8/rgVSijRK38EDqOJoGula9N/8ZI5RD8QTxNQtK/Gozpr+qUqRRA=="
     },
+    "openapi3-ts@4.6.2": {
+      "integrity": "sha512-gyyil3DweqhXiEhTqtAs9wwRLfWHmetwhI4kmM5Rn0d6gtmK863Ki7qqbQnp9+Wwlqoe3B1LFWj7kMp5ctE4rQ==",
+      "dependencies": [
+        "yaml"
+      ]
+    },
     "tslib@2.8.1": {
       "integrity": "sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w=="
+    },
+    "yaml@2.9.1": {
+      "integrity": "sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==",
+      "bin": true
+    },
+    "zod@4.6.7": {
+      "integrity": "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="
     }
   },
   "workspace": {
     "dependencies": [
-      "jsr:@supabase/supabase-js@2"
+      "jsr:@supabase/supabase-js@2",
+      "npm:@hono/swagger-ui@0.6",
+      "npm:@hono/zod-openapi@^1.1.0",
+      "npm:hono@^4.10.0",
+      "npm:zod@4"
     ]
   }
 }
