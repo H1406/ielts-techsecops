@@ -1,0 +1,138 @@
+{
+  "app": {
+    "name": "IELTS TeachSecOps",
+    "tagline": "Giao bài, nhắc, nộp, báo cáo: tự động mỗi tuần",
+    "loading": "Đang tải…",
+    "error": "Có lỗi xảy ra. Vui lòng thử lại.",
+    "retry": "Thử lại",
+    "signOut": "Đăng xuất",
+    "demoBanner": "Chế độ xem thử: dữ liệu mẫu, chưa kết nối Supabase",
+    "skipToContent": "Bỏ qua đến nội dung chính",
+    "notFound": "Không tìm thấy trang"
+  },
+  "nav": {
+    "dashboard": "Tổng quan",
+    "classes": "Lớp học",
+    "today": "Hôm nay",
+    "main": "Điều hướng chính"
+  },
+  "login": {
+    "title": "Đăng nhập",
+    "google": "Tiếp tục với Google",
+    "or": "hoặc",
+    "emailLabel": "Email",
+    "emailPlaceholder": "ban@vidu.com",
+    "sendCode": "Gửi mã đăng nhập",
+    "codeSent": "Đã gửi mã 6 số tới {{email}}. Mã hết hạn sau 5 phút.",
+    "codeLabel": "Mã xác nhận",
+    "verify": "Xác nhận",
+    "changeEmail": "Đổi email",
+    "demoTitle": "Xem thử không cần tài khoản",
+    "demoTeacher": "Vào vai giáo viên",
+    "demoStudent": "Vào vai học viên",
+    "demoGuardian": "Xem báo cáo phụ huynh mẫu",
+    "invited": "Học viên được mời: mở link trong tin nhắn mời để kích hoạt tài khoản."
+  },
+  "callback": {
+    "working": "Đang hoàn tất đăng nhập…",
+    "failed": "Đăng nhập không thành công. Vui lòng thử lại."
+  },
+  "onboarding": {
+    "title": "Tạo không gian dạy học",
+    "intro": "Bạn chưa thuộc lớp nào. Nếu bạn là giáo viên, hãy đặt tên cho không gian của mình.",
+    "nameLabel": "Tên không gian (ví dụ: Lớp IELTS cô Linh)",
+    "create": "Tạo",
+    "studentHint": "Nếu bạn là học viên, hãy mở link mời mà giáo viên gửi."
+  },
+  "teacher": {
+    "title": "Tổng quan tuần",
+    "weekOf": "Tuần bắt đầu {{date}}",
+    "classCompletion": "Hoàn thành theo lớp",
+    "pendingGrading": "Bài chờ chấm",
+    "pendingGradingCount_one": "{{count}} bài chờ chấm",
+    "pendingGradingCount_other": "{{count}} bài chờ chấm",
+    "alerts": "Cảnh báo",
+    "noAlerts": "Không có học viên nào cần chú ý.",
+    "grid": "Học viên × ngày",
+    "gridCaption": "Trạng thái nộp bài tuần này của lớp {{name}}",
+    "student": "Học viên",
+    "completion": "Hoàn thành",
+    "noTask": "Không có bài",
+    "alertKind": {
+      "consecutive_missed": "Chưa nộp 2 ngày liên tiếp",
+      "low_completion": "Hoàn thành dưới 50% đến Thứ 5"
+    }
+  },
+  "classes": {
+    "title": "Lớp học",
+    "empty": "Chưa có lớp nào.",
+    "students_one": "{{count}} học viên",
+    "students_other": "{{count}} học viên",
+    "band": "Band {{min}}–{{max}}",
+    "open": "Mở lớp",
+    "roster": "Danh sách học viên",
+    "baseline": "Baseline",
+    "progress": "Tiến bộ",
+    "noBaseline": "Chưa có baseline",
+    "thisWeek": "Challenge tuần này",
+    "noChallenge": "Chưa có challenge cho tuần này.",
+    "theme": "Chủ đề: {{theme}}",
+    "back": "Tất cả lớp"
+  },
+  "today": {
+    "title": "Hôm nay",
+    "greeting": "Chào {{name}}!",
+    "todayTasks": "Nhiệm vụ hôm nay",
+    "overdue": "Còn nợ trong tuần",
+    "upcoming": "Sắp tới",
+    "noneToday": "Hôm nay không có nhiệm vụ. Nghỉ ngơi nhé!",
+    "weekProgress": "Tuần này: {{done}}/{{total}} nhiệm vụ",
+    "minutes": "{{count}} phút",
+    "dueIn": "Hạn: {{time}}",
+    "markDone": "Đánh dấu đã làm",
+    "doTask": "Làm bài",
+    "evidenceHint": {
+      "text_or_photo": "Nộp bài viết hoặc ảnh chụp bài viết tay",
+      "audio": "Nộp bản ghi âm (tối thiểu 30 giây)",
+      "auto_graded": "Làm bài trực tuyến",
+      "self_mark": "Tự đánh dấu khi hoàn thành"
+    }
+  },
+  "report": {
+    "title": "Báo cáo tuần",
+    "for": "Học viên: {{name}}",
+    "week": "Tuần bắt đầu {{date}}",
+    "completion": "Tỷ lệ hoàn thành",
+    "onTime": "Đúng hạn",
+    "doneOf": "{{done}}/{{total}} nhiệm vụ",
+    "bySkill": "Theo kỹ năng",
+    "trend": "Xu hướng 4 tuần",
+    "trendCaption": "Tỷ lệ hoàn thành 4 tuần gần nhất",
+    "graded": "Bài đã chấm tuần này",
+    "missed": "Nhiệm vụ còn bỏ lỡ",
+    "teacherNote": "Nhận xét của giáo viên",
+    "invalid": "Link báo cáo không hợp lệ hoặc đã hết hạn. Vui lòng liên hệ giáo viên để nhận link mới.",
+    "privacy": "Báo cáo chỉ dành cho người giám hộ của học viên này. Vui lòng không chia sẻ link."
+  },
+  "skill": {
+    "reading": "Reading",
+    "listening": "Listening",
+    "writing": "Writing",
+    "speaking": "Speaking",
+    "vocabulary": "Từ vựng",
+    "self_study": "Tự học"
+  },
+  "status": {
+    "not_started": "Chưa làm",
+    "in_progress": "Đang làm",
+    "submitted": "Đã nộp",
+    "late": "Nộp trễ",
+    "self_marked": "Tự đánh dấu",
+    "graded": "Đã chấm",
+    "excused": "Được miễn",
+    "missed": "Bỏ lỡ"
+  },
+  "weekday": {
+    "1": "T2", "2": "T3", "3": "T4", "4": "T5", "5": "T6", "6": "T7", "7": "CN"
+  }
+}

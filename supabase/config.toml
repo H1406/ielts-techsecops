@@ -1,0 +1,71 @@
+# Local Supabase configuration (supabase CLI). Cloud settings are configured in the dashboard —
+# see docs/setup-supabase-oauth.md. Keep both in sync.
+project_id = "ielts-teachsecops"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54323
+
+[storage]
+enabled = true
+file_size_limit = "50MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/auth/callback", "http://127.0.0.1:5173/auth/callback"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+# FR-A01: OTP expires after 5 minutes.
+otp_expiry = 300
+otp_length = 6
+
+[auth.sms]
+# FR-A01 phone OTP. Needs an SMS provider (cost: Q9) — disabled until chosen.
+enable_signup = false
+
+# Google OAuth for teachers. Credentials come from Google Cloud Console (docs/setup-supabase-oauth.md).
+# Put them in supabase/.env (gitignored):
+#   SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID=...
+#   SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET=...
+[auth.external.google]
+enabled = true
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+redirect_uri = ""
+skip_nonce_check = false
+
+[edge_runtime]
+enabled = true
+policy = "per_worker"
+
+# Guardians open reports without an account (FR-A03): token checked inside the function.
+[functions.guardian-report]
+verify_jwt = false
+
+# Called by pg_cron with a shared secret header, not a user JWT.
+[functions.scheduler]
+verify_jwt = false
+
+[functions.accept-invite]
+verify_jwt = true
