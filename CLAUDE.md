@@ -34,7 +34,7 @@ students who work *consistently* improve most (N9) — the system must store eno
 | Tenant | `tenant` | Independent customer: a solo teacher (R1) or a centre (R3). Owns all data below. |
 | Challenge tuần | `challenge` | Weekly set of tasks for one class around one theme + vocabulary list. |
 | Nhiệm vụ ngày | `task` | One item in a challenge: one day (Mon–Sat), one skill, a due time, estimated minutes. |
-| Minh chứng | `evidence` | What proves the work: text/photo (W), audio (S), auto-graded attempt (R/L). |
+| Minh chứng | `evidence` | What proves the work: text/photo (W), audio (S), auto-graded quiz attempt (R/L, vocabulary; FR-HW). |
 | Tự đánh dấu | `self_marked` | Student ticks "done" without evidence. Only for self-study/vocab tasks (BR-04). |
 | Tỷ lệ hoàn thành | `completionRate` | The single formula in BR-03. Used by every report and dashboard. |
 | Baseline | `assessment.kind = 'baseline'` | Entry result; progress is measured against it (BR-07). |
@@ -42,12 +42,16 @@ students who work *consistently* improve most (N9) — the system must store eno
 | Bài nộp | `submission` | One per (task, student). Has a status (BR-02) and versions. |
 | Báo cáo tuần | `weekly_report` | Frozen weekly figures + optional teacher note; immutable once sent (BR-12). |
 | Mốc chốt | `cutoff` | Sunday 12:00 local: late submissions stop counting, week figures freeze. |
+| Bài tập (về nhà) | `homework` | A task assigned from the web Homework page (FR-HW). Same `tasks` row as a challenge task, so every BR applies. |
+| Câu hỏi | `task_questions` | One online question of a homework quiz with its key: `single`, `multi`, `tfng`, `ynng`, `gap`. |
+| Lần làm bài | `attempt` | One scored quiz submission = a `submission_versions` row with `answers`, `score`, `max_score`. |
 
 ## 3. Releases and scope
 
 | Release | Scope |
 |---|---|
 | **R1** (now) | 1 teacher, 2–5 classes, 4–8 students/class, **max 40 students**. Accounts & permissions, classes/students/guardians, challenge authoring with templates, submissions (W text/photo, S audio, self-mark), automatic reminders, teacher alerts + 07:00 digest, automatic weekly guardian reports with review screen, basic W/S grading (4 IELTS criteria), assessments/baseline/progress, data export & deletion, audit log. |
+| **R1 addition (Dec 2026)** | **Web homework (FR-HW, §6 "HW")**, by product owner request: teachers assign homework from the web with online questions (multiple choice single/multi, True/False/Not given, Yes/No/Not given, gap fill) auto-graded on the server, and/or image uploads as evidence (Writing photos, Task 1 chart images in the prompt). This pulls the basic question types of FR-E02/E04/E05 into R1; uploaded R/L material (PDF/audio, FR-E01), matching/table types, timers and play limits stay R2. |
 | **R2** | Online R/L practice auto-graded from teacher-uploaded material (IELTS question types, FR-E), rich W/S feedback (inline annotation, voice feedback, comment bank), TA draft grading, student & guardian dashboards, engagement analytics (FR-I04/I05), CSV export, end-of-course PDF, streaks, offline drafts. |
 | **R3** | Multi-teacher centres: multi-tenant users with role/context switching (FR-A04), centre manager role, centre-wide aggregates. **Must not require a data-model rewrite** — this is why tenancy and permissions exist from R1. |
 
@@ -86,7 +90,7 @@ tenant timezone (default `Asia/Ho_Chi_Minh`, UTC+7). The pure implementations li
 | BR-01 | Week = Monday 00:00 → Sunday 23:59. Tasks only on **Mon–Sat**; teacher picks which days. Sunday is cutoff + authoring day. |
 | BR-02 | Submission states: `not_started` → `in_progress` (opened or draft saved) → `submitted` / `late` / `self_marked` → `graded`. Plus `excused` (teacher only) and `missed` (system, after cutoff). **No other states.** |
 | BR-03 | Completion rate = count(`submitted`,`late`,`self_marked`,`graded`) ÷ (assigned − `excused`) × 100, **rounded to integer**. On-time rate counts only work submitted before the due time. Reports always show both. One function, used everywhere. |
-| BR-04 | Evidence by type: Writing = typed text or photo of handwriting, meeting min words if set; Speaking = recording ≥ min duration (default **30 s**); Reading/Listening = online attempt submitted; Self-study/vocab = self-mark allowed. **A manual tick never completes a W/S/R/L task.** |
+| BR-04 | Evidence by type: Writing = typed text or photo of handwriting, meeting min words if set; Speaking = recording ≥ min duration (default **30 s**); Reading/Listening = online attempt submitted (web homework quiz, FR-HW); Self-study/vocab = self-mark allowed. **A manual tick never completes a W/S/R/L task.** |
 | BR-05 | Default due = 23:59 on the task day. After due but before **Sunday 12:00 cutoff** = `late`. After cutoff = `missed`; student may still submit for practice but frozen weekly figures do not change. Teacher may not set a due time after the cutoff. |
 | BR-06 | Student and guardian screens never show another person's name, score, rank or class average. |
 | BR-07 | Progress = latest assessment band − baseline, per skill and overall, scale 0–9 step 0.5. No baseline → hide progress and prompt the teacher to enter one. |
@@ -114,7 +118,26 @@ M = must, S = should, C = could. Acceptance criteria are in the SRS; key thresho
 
 **D. Doing & submitting (student)** — D01 (M,R1) "Today" is the first screen: today's tasks, overdue tasks this week, time left; notification → task in 1 tap; self-mark ≤ 3 actions. D02 (M,R1) Writing in-app with word count + autosave every 10 s, or ≤ 5 photos compressed to ≤ 2 MB each. D03 (M,R1) Speaking: record in browser or upload m4a/mp3/webm ≤ 5 min ≤ 10 MB; playback before submit; Chrome Android + Safari iOS. D04 (M,R1) self-mark only on self-study tasks, optional note. D05 (M,R1) resubmit before grading; keep all versions; grade the last. D06 (S,R1) one-tap reason when late/missed (busy/exam, forgot, too hard, didn't understand, network/device, other); hidden from guardians. D07 (S,R2) personal streak. D08 (C,R2) offline drafts.
 
-**E. R/L practice (R2)** — E01 upload material (PDF ≤ 20 MB, audio ≤ 50 MB; visible only to assigned classes). E02 IELTS question types (MCQ single/multi, T/F/NG, Y/N/NG, gap fill with word limit, matching headings/info/features, table/note completion); gap fill accepts variants, case/whitespace-insensitive. E03 optional timer; listening play limit (exam = 1, practice = unlimited); auto-submit on timeout. E04 auto-grade ≤ 5 s, 100% correct on answer test set, band marked "reference". E05 show answers after due by default. E06 per-question-type stats.
+**E. R/L practice (R2)** — *(the basic E02 question types, E04 scoring and E05 reveal ship in R1 through HW below)* E01 upload material (PDF ≤ 20 MB, audio ≤ 50 MB; visible only to assigned classes). E02 IELTS question types (MCQ single/multi, T/F/NG, Y/N/NG, gap fill with word limit, matching headings/info/features, table/note completion); gap fill accepts variants, case/whitespace-insensitive. E03 optional timer; listening play limit (exam = 1, practice = unlimited); auto-submit on timeout. E04 auto-grade ≤ 5 s, 100% correct on answer test set, band marked "reference". E05 show answers after due by default. E06 per-question-type stats.
+
+**HW. Web homework** *(R1 addition, product owner request Dec 2026; not yet in the SRS draft, add it there)* —
+HW01 (M,R1) teacher assigns homework to 1+ classes from `/teacher/homework/new`: day Mon–Sat, due time, skill, how to
+submit (online questions / text or photos / audio / self-mark per BR-04), title, instructions, ≤ 5 prompt images
+(compressed ≤ 2 MB, `task-media` bucket); released now or at 00:00 of the day (C04). A homework is a task in that week's
+challenge (created if missing; a draft challenge holds it until published), so BR-01…BR-05, BR-03, BR-11 and reports apply
+unchanged. HW02 (M,R1) question builder: `single`, `multi` (all-or-nothing), `tfng`, `ynng`, `gap` (accepted variants,
+case/whitespace-insensitive, optional 1–5 word limit), 1–10 points each, ≤ 50 questions, optional explanation; preview as
+student; attempts allowed 1–10 or unlimited (default 1); answer reveal `after_due` (default, FR-E05) / `after_submit`
+(when no attempts left) / `never`. Editing questions after attempts re-scores every stored attempt after the teacher
+confirms; question edits on a released task are logged and notify students (C07). HW03 (M,R1) student answers in the
+browser from the task page (Today → task): native radio/checkbox/text inputs, progress "answered x/y", warning before
+submitting blanks, answers kept in session storage until submitted. **Keys never reach the browser** before the reveal rule
+allows. HW04 (M,R1) server scores at once (`domain/quiz.ts`); the attempt is the BR-04 evidence; status per BR-05
+(submitted / late / missed after cutoff, practice only) and FR-D05 (later attempts keep the first status; the last attempt
+counts). HW05 (M,R1) teacher results per homework: status chips with text, last score, attempts, submit time; class
+completion (BR-03) / on-time / average score; per-question correct rate with the key, "many got it wrong" flag. Teacher
+only (BR-06). HW06 (M,R1) Writing homework accepts typed text or ≤ 5 photos of handwriting (FR-D02) and appears in the
+grading queue (FR-F01).
 
 **F. W/S grading** — F01 (M,R1) grading queue filtered by class/skill/day; next item in 1 tap; pending count on teacher home. F02 (M,R1) 4 IELTS criteria (W: TA/TR, CC, LR, GRA; S: FC, LR, GRA, P), 0–9 step 0.5, or comment-only (still → `graded`); overall auto-computed with IELTS rounding. F03 (S,R2) inline annotations, ≤ 2 min voice feedback, comment bank. F04 (M,R1) notify student when graded. F05 (C,R2) TA draft grades, teacher approves.
 
@@ -188,6 +211,7 @@ CLAUDE.md                     ← this file
 README.md                     ← quick start
 docs/setup-supabase-oauth.md  ← manual console steps (Google Cloud + Supabase dashboard)
 docs/setup-zalo-bot.md        ← Zalo research, decision, limits, bot setup
+docs/erd-dfd.md               ← ERD + DFD (Mermaid) of the data model and flows, incl. web homework
 supabase/
   config.toml                 ← local Supabase config (auth providers, OTP expiry, redirect URLs)
   migrations/                 ← ordered SQL; never edit a migration that has been applied in prod
@@ -196,12 +220,12 @@ supabase/
   functions/
     _shared/domain/           ← PURE business rules (no I/O). Shared with the web app via the `@domain` alias.
                                 (config, time, submission, completion, bands, reminders, alerts, challenge,
-                                 permissions, report, schedule, zalo — each with a *.test.ts)
+                                 permissions, report, schedule, zalo, quiz — each with a *.test.ts)
     api/                      ← THE Edge Function: Hono app, one route file per function
       index.ts                ← Deno entry: wires Supabase repos + Zalo client from env
       app.ts                  ← createApp(deps): middleware, error shape, OpenAPI doc, Swagger UI
       deps.ts                 ← ports: AdminRepo (service role), UserRepo (caller JWT/RLS), ZaloBot
-      routes/                 ← health, guardian, invites, scheduler, zalo_webhook, zalo_links, teacher, ops
+      routes/                 ← health, guardian, invites, scheduler, zalo_webhook, zalo_links, teacher, homework, ops
       services/               ← scheduler tick, weekly reports + reminders enqueue, outbox dispatcher, bot commands,
                                 BR-11 alerts/digest, notification dispatcher, send-now + student deletion
       notify/                 ← web push (RFC 8291/8292 on Web Crypto) and Resend email senders
@@ -226,7 +250,10 @@ Migrations: `0100` tenancy + permission matrix · `0200` classes/students/guardi
 `zalo_unlink_chat`, `zalo_retry_delivery`; service RPCs for redeem/consent/claim/result/enqueue) · `0900` alert job API
 (`job_alert_candidates`, `job_record_alert`, `job_teacher_digest`, `job_review_reminder`), graded-notice batching trigger,
 notification dispatch (`notif_claim`, `notif_result`), `deletion_log` + `delete_student_data` (FR-K02, audit redaction) ·
-`1000` task-edit notices (FR-C07: trigger on `task_edits`, one per task × student × day).
+`1000` task-edit notices (FR-C07: trigger on `task_edits`, one per task × student × day) · `1100` web homework (FR-HW:
+`task_questions` with staff-only RLS, quiz columns on `tasks` and `submission_versions`, staff RPCs `hw_create_homework`,
+`hw_update_homework`, `my_can_class`; service RPCs `hw_student_context`, `hw_record_attempt`, `hw_mark_started`, `hw_cutoff`;
+`task-media` bucket with tenant-folder check).
 
 Guardian links have the form `https://<app>/r#<token>`: the token sits in the URL fragment so it never
 reaches server, CDN or proxy logs; the page POSTs it to `POST /api/guardian/report`.
@@ -245,10 +272,12 @@ consent record, ≤ 2 active per student) · `guardian_access_tokens` (hashed, 3
 
 Challenges: `challenge_templates` · `challenges` (class, `week_start` Monday, theme, status
 `draft|scheduled|running|closed`, release mode) · `challenge_vocab` · `materials` (R2) · `tasks`
-(day Mon–Sat enforced, skill, evidence type, est. minutes, `due_at`, min words / min audio seconds) ·
-`task_edits` (C07 log).
+(day Mon–Sat enforced, skill, evidence type, est. minutes, `due_at`, min words / min audio seconds, `prompt_media`,
+`max_attempts`, `answer_reveal`) · `task_questions` (HW: kind, prompt, options, **answer key**, word limit, explanation,
+points; stable ids so attempts can be re-scored) · `task_edits` (C07 log).
 
-Work: `submissions` (unique per task × student, status enum BR-02, `evidence_at`) · `submission_versions` ·
+Work: `submissions` (unique per task × student, status enum BR-02, `evidence_at`) · `submission_versions` (drafts,
+text/photos/audio evidence, and quiz attempts: `answers`, `score`, `max_score`) ·
 `grades` (criteria jsonb, overall, comment) · `assessments` (baseline/mock/real; band checks).
 
 Loop: `weekly_snapshots` (frozen figures per student × week) · `weekly_reports` (immutable after `sent`,
@@ -267,7 +296,10 @@ Helper functions (SECURITY DEFINER, `search_path` pinned) in schema `app`:
 Policy pattern: staff access via `has_perm`/`can_class`; students only see rows tied to their own
 `student_id` and tasks of classes they're enrolled in; guardians **have no direct table access** —
 they read through `POST /api/guardian/report`, which validates the token hash with the service
-role and returns only FR-I03-allowed fields. `audit_log`, `weekly_reports` after send, and `job_runs`
+role and returns only FR-I03-allowed fields. `task_questions` has **no student policy** (answer keys): students get
+questions only from `GET /api/homework/{id}/quiz`, which strips keys, and submit to `POST /api/homework/{id}/attempts`,
+the only place a quiz is scored. Prompt images in `task-media/<tenant>/…` are readable by a student only when attached to
+a task they can see. `audit_log`, `weekly_reports` after send, and `job_runs`
 are not updatable by any client role.
 
 ### Scheduled jobs (all idempotent, keyed by `job_runs(job, run_key)`)
@@ -348,6 +380,11 @@ logging a 30-day backup expiry (FR-K02, SEC-06), `GET /api/push/public-key` + op
 Also: task-edit notices to enrolled students with a deep link to the task (FR-C07), and the dashboard alert list with
 tenant thresholds, missed days / done-of-assigned, a "new" (not yet digested) badge and a link to the student (FR-G04).
 
+Web homework PR: FR-HW01–HW06 (§6 "HW"): `domain/quiz.ts`, migration `1100`, `/api/homework` routes (create, staff
+detail, edit + re-score, results, student quiz, attempts; Swagger tag "Homework"), web pages `/teacher/homework`
+(list by day), `/teacher/homework/new` and `/:id/edit` (builder with preview), `/teacher/homework/:id` (results), the
+quiz on the student task page, demo data (a seeded reading quiz per class), and `docs/erd-dfd.md`.
+
 Next: G05 templated message from an alert, file download in export (K01 lists paths only),
 gradedThisWeek / gradedSinceLastReport in drafted reports (FR-H02, BR-12).
 
@@ -380,6 +417,8 @@ gradedThisWeek / gradedSinceLastReport in drafted reports (FR-H02, BR-12).
 - `scripts/test-db.sh` — creates a throwaway Postgres cluster, stubs the Supabase `auth` schema,
   applies all migrations, and runs `supabase/tests/*.sql` (RLS isolation, BR constraints, report immutability).
 - Permission matrix: `permissions.test.ts` checks every role × permission cell against the migration seed.
+- Web homework: `quiz.test.ts` (validation, grading per kind, reveal), `api/homework.test.ts` (routes),
+  `supabase/tests/homework.test.sql` (class scope, keys hidden from students, attempt cap, image tenant check).
 - Required test cases per rule: boundary times (23:59 vs 00:00, Sunday 11:59 vs 12:00), quiet-hour edges,
   excused-only weeks (division by zero → rate `null`, shown as "—"), resubmission keeping on-time status,
   band validation (0, 9, 6.25 rejected), IELTS rounding (.25 → .5, .75 → next whole).

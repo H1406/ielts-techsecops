@@ -12,6 +12,7 @@ export function Layout() {
     ? [
         { to: '/teacher', label: t('nav.dashboard'), end: true, show: true },
         { to: '/teacher/calendar', label: t('nav.calendar'), end: false, show: true },
+        { to: '/teacher/homework', label: t('nav.homework'), end: false, show: true },
         { to: '/teacher/grading', label: t('nav.grading'), end: false, show: can('submission.grade') },
         { to: '/teacher/classes', label: t('nav.classes'), end: false, show: true },
         { to: '/teacher/reports', label: t('nav.reports'), end: false, show: can('report.review') },
