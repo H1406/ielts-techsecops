@@ -1,9 +1,11 @@
 // Cron tick (pg_cron → POST /api/scheduler/tick every 5 min). Runs each due job once per tenant
-// (job_runs claim, NFR-R02), then drains the Zalo outbox.
+// (job_runs claim, NFR-R02), then drains the Zalo outbox and the notification queue.
 import { resolveSettings, type TenantSettings } from '../../_shared/domain/config.ts';
 import { dueJobs, type DueJob, type JobName } from '../../_shared/domain/schedule.ts';
 import type { Deps } from '../deps.ts';
 import { dispatchOutbox, type DispatchSummary } from './dispatcher.ts';
+import { detectTeacherAlerts, reviewReminder, teacherDigest } from './alerts.ts';
+import { dispatchNotifications, type NotifySummary } from './notify.ts';
 import { enqueueReminders, sendWeeklyReports } from './weekly.ts';
 
 type Handler = (deps: Deps, tenantId: string, s: TenantSettings, job: DueJob) => Promise<Record<string, unknown>>;
@@ -15,10 +17,12 @@ export const JOB_HANDLERS: Partial<Record<JobName, Handler>> = {
   remind_morning: async (d, t, s, j) => ({ ...(await enqueueReminders(d, t, s, 'morning', j.localDate)) }), // BR-08 #1
   remind_evening: async (d, t, s, j) => ({ ...(await enqueueReminders(d, t, s, 'evening', j.localDate)) }), // BR-08 #2
   send_reports: async (d, t, s, j) => ({ ...(await sendWeeklyReports(d, t, s, j.weekStart)) }),             // BR-10, FR-H05
-  // Not yet: detect_alerts + teacher_digest (BR-11), review_reminder (BR-10 review_first).
+  detect_alerts: async (d, t, s, j) => ({ ...(await detectTeacherAlerts(d, t, s, j.weekStart, j.localDate)) }), // BR-11
+  teacher_digest: async (d, t, _s, j) => teacherDigest(d, t, j.localDate),                                       // FR-G04
+  review_reminder: async (d, t, _s, j) => reviewReminder(d, t, j.weekStart, j.localDate),                        // BR-10
 };
 
-export interface TickResult { ran: { tenant: string; job: JobName; ok: boolean; out?: Record<string, unknown> }[]; dispatch: DispatchSummary }
+export interface TickResult { ran: { tenant: string; job: JobName; ok: boolean; out?: Record<string, unknown> }[]; dispatch: DispatchSummary; notifications: NotifySummary }
 
 export async function tick(deps: Deps): Promise<TickResult> {
   const now = deps.now();
@@ -44,5 +48,6 @@ export async function tick(deps: Deps): Promise<TickResult> {
   }
   // Drain after the jobs so reports enqueued at 19:00 leave in the same tick.
   const dispatch = await dispatchOutbox(deps);
-  return { ran, dispatch };
+  const notifications = await dispatchNotifications(deps);
+  return { ran, dispatch, notifications };
 }

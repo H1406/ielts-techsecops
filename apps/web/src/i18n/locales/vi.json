@@ -424,7 +424,12 @@
     "consentAt": "Đã đồng ý nhận báo cáo lúc {{time}}",
     "noConsent": "Chưa có xác nhận đồng ý: chưa gửi báo cáo cho người này.",
     "minorRule": "Học viên dưới 18 tuổi: báo cáo tuần gửi cho người giám hộ đã đồng ý (tối đa 2 người).",
-    "adultRule": "Học viên từ 18 tuổi: chỉ gửi báo cáo cho người thân nếu học viên tự bật và chọn người nhận."
+    "adultRule": "Học viên từ 18 tuổi: chỉ gửi báo cáo cho người thân nếu học viên tự bật và chọn người nhận.",
+    "deleteTitle": "Xóa học viên",
+    "deleteHint": "Xóa vĩnh viễn hồ sơ, bài nộp, tệp ghi âm/ảnh, điểm, báo cáo và phụ huynh chỉ gắn với học viên này. Bản sao lưu tự hết hạn trong 30 ngày. Không thể hoàn tác.",
+    "deleteConfirmLabel": "Gõ đúng tên học viên để xác nhận: {{name}}",
+    "deleteButton": "Xóa vĩnh viễn",
+    "deleted": "Đã xóa {{name}}. Bản sao lưu sẽ hết hạn trước {{date}}."
   },
   "band": {
     "overall": "Overall",
@@ -469,7 +474,24 @@
       "held": "Giữ lại",
       "approved": "Đã duyệt",
       "sent": "Đã gửi"
-    }
+    },
+    "sendNow": "Gửi ngay",
+    "sendNowConfirm": "Gửi báo cáo của {{name}} ngay bây giờ? Sau khi gửi không sửa được nữa.",
+    "sentNow": "Đã gửi báo cáo tới {{count}} người nhận.",
+    "sentNowNone": "Đã chốt báo cáo, nhưng chưa có người nhận hợp lệ (phụ huynh chưa liên kết Zalo hoặc chưa đồng ý).",
+    "alreadySent": "Báo cáo này đã được gửi.",
+    "deliveries": "Gửi qua Zalo",
+    "retry": "Gửi lại",
+    "delivery": {
+      "pending": "Đang chờ gửi",
+      "sent": "Đã gửi",
+      "delivered": "Đã nhận",
+      "opened": "Đã mở",
+      "failed": "Gửi lỗi"
+    },
+    "deliveryRecipientGuardian": "Phụ huynh",
+    "deliveryRecipientStudent": "Học viên",
+    "deliveryAttempts": "{{count}} lần thử"
   },
   "settings": {
     "title": "Cài đặt",
@@ -512,5 +534,16 @@
     "notMe": "Đăng nhập bằng tài khoản khác",
     "invalid": "Link mời không hợp lệ hoặc đã hết hạn (7 ngày). Hãy xin giáo viên link mới.",
     "used": "Link mời này đã được dùng."
+  },
+  "push": {
+    "title": "Thông báo trên điện thoại",
+    "hint": "Nhận thông báo khi bài được chấm, khi có học viên cần chú ý hoặc báo cáo chờ duyệt. Không bao giờ chứa điểm số.",
+    "enable": "Bật thông báo",
+    "disable": "Tắt thông báo",
+    "on": "Đã bật thông báo trên thiết bị này.",
+    "denied": "Trình duyệt đang chặn thông báo. Hãy cho phép trong cài đặt trình duyệt.",
+    "unsupported": "Thiết bị này chưa hỗ trợ thông báo. Trên iPhone, hãy thêm ứng dụng vào Màn hình chính trước.",
+    "notConfigured": "Thông báo đẩy chưa được bật trên máy chủ.",
+    "failed": "Không bật được thông báo. Vui lòng thử lại."
   }
 }

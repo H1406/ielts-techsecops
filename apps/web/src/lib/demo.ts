@@ -419,6 +419,37 @@ export function demoUpdateReport(id: string, patch: { status?: ReportReviewRow['
   Object.assign(r, patch);
 }
 
+/** FR-H04 send one: approve + mark sent; a guardian with consent gets a (pretend) Zalo delivery. */
+const demoDeliveryRows = new Map<string, { id: string; reportId: string; guardianLinkId: string | null; status: 'sent' | 'failed'; attempts: number }>();
+export function demoSendReportNow(id: string): { enqueued: number } {
+  const r = store.reports.get(id);
+  if (!r) throw Object.assign(new Error('not_found'), { code: 'not_found' });
+  if (r.status === 'sent') throw Object.assign(new Error('already_sent'), { code: 'already_sent' });
+  r.status = 'sent';
+  const links = store.guardians.filter((g) => g.studentId === r.studentId && g.consentAt);
+  for (const g of links) demoDeliveryRows.set(`${id}|${g.linkId}`, { id: `d-${id}-${g.linkId}`, reportId: id, guardianLinkId: g.linkId, status: 'sent', attempts: 1 });
+  return { enqueued: links.length };
+}
+export function demoDeliveries(weekStart: string) {
+  const ids = new Set(demoReports(weekStart).map((r) => r.id));
+  return [...demoDeliveryRows.values()].filter((d) => ids.has(d.reportId));
+}
+export function demoRetryDelivery(id: string) {
+  for (const d of demoDeliveryRows.values()) if (d.id === id && d.status === 'failed') { d.status = 'sent'; d.attempts++; }
+}
+
+/** FR-K02: remove the student and everything tied to them. */
+export function demoDeleteStudent(id: string): { filesDeleted: number; backupsExpireAt: string } {
+  if (!store.students.some((s) => s.id === id)) throw Object.assign(new Error('not_found'), { code: 'not_found' });
+  store.students = store.students.filter((s) => s.id !== id);
+  for (const k of [...store.subs.keys()]) if (k.endsWith(`|${id}`)) store.subs.delete(k);
+  for (const [k, r] of store.reports) if (r.studentId === id) store.reports.delete(k);
+  store.assessments = store.assessments.filter((a) => a.studentId !== id);
+  store.notes = store.notes.filter((n) => n.studentId !== id);
+  store.guardians = store.guardians.filter((g) => g.studentId !== id);
+  return { filesDeleted: 0, backupsExpireAt: new Date(Date.now() + 30 * 86_400_000).toISOString() };
+}
+
 // ------------------------------------------------------------------ guardian report (FR-A03)
 
 export function demoGuardianReport(token: string): GuardianReport | null {

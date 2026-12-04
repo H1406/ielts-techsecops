@@ -71,6 +71,12 @@ label { font-weight: 600; display: block; }
 .chip--report-held { background: var(--warn-bg); color: var(--warn); }
 .chip--report-approved { background: var(--info-bg); color: var(--info); }
 .chip--report-sent { background: var(--ok-bg); color: var(--ok); }
+.chip--delivery-pending { background: var(--neutral-bg); color: var(--muted); }
+.chip--delivery-sent, .chip--delivery-delivered { background: var(--info-bg); color: var(--info); }
+.chip--delivery-opened { background: var(--ok-bg); color: var(--ok); }
+.chip--delivery-failed { background: var(--error-bg, #fdecea); color: var(--error); }
+.list-plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.danger-zone { border: 1px solid var(--error); }
 
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .grid { border-collapse: collapse; width: 100%; font-size: .875rem; }

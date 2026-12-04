@@ -3,7 +3,7 @@ import { SUBMISSION_STATUSES } from '@domain/mod.ts';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi as vitest } from 'vitest';
 import vi from '../i18n/locales/vi.json';
 import { AuthProvider } from '../lib/auth.tsx';
 import { currentWeek } from '../lib/dates.ts';
@@ -15,6 +15,7 @@ import { GradeSubmission, GradingQueue } from './Grading.tsx';
 import Login from './Login.tsx';
 import ReportsReview from './ReportsReview.tsx';
 import Settings from './Settings.tsx';
+import StudentProfile from './StudentProfile.tsx';
 import StudentCalendar from './StudentCalendar.tsx';
 import StudentTask from './StudentTask.tsx';
 import TeacherCalendar from './TeacherCalendar.tsx';
@@ -198,6 +199,35 @@ describe('weekly report review (FR-H04)', () => {
     expect(await screen.findByRole('heading', { name: 'IELTS 5.5 → 6.5 (T3–T5)' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Duyệt tất cả bản nháp' }));
     await waitFor(() => expect(screen.getAllByText('Đã duyệt').length).toBeGreaterThan(5));
+  });
+
+  it('sends one report now after confirmation and shows its delivery status', async () => {
+    const confirm = vitest.spyOn(window, 'confirm').mockReturnValue(true);
+    const last = new Date(Date.parse(`${currentWeek().weekStart}T00:00:00Z`) - 7 * 864e5).toISOString().slice(0, 10);
+    at(`/teacher/reports?week=${last}`, <ReportsReview />);
+    const card = (await screen.findByText('Nguyễn Văn Minh')).closest('article')!;
+    fireEvent.click(within(card as HTMLElement).getByRole('button', { name: 'Gửi ngay' }));
+    expect(await within(card as HTMLElement).findByText('Đã gửi báo cáo tới 1 người nhận.')).toBeInTheDocument();
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Nguyễn Văn Minh'));
+    const list = await within(card as HTMLElement).findByRole('list', { name: 'Gửi qua Zalo' });
+    expect(within(list).getByText('Phụ huynh')).toBeInTheDocument();
+    // BR-12: once sent there is nothing left to edit or send
+    await waitFor(() => expect(within(card as HTMLElement).queryByRole('button', { name: 'Gửi ngay' })).toBeNull());
+    confirm.mockRestore();
+  });
+});
+
+describe('student deletion (FR-K02)', () => {
+  it('needs the exact name typed before deleting', async () => {
+    at('/teacher/students/c2-s3', <StudentProfile />, '/teacher/students/:id');
+    const button = await screen.findByRole('button', { name: 'Xóa vĩnh viễn' });
+    expect(button).toBeDisabled();
+    const input = screen.getByLabelText(/Gõ đúng tên học viên/);
+    fireEvent.change(input, { target: { value: 'Đặng Minh' } });
+    expect(button).toBeDisabled();
+    fireEvent.change(input, { target: { value: 'Đặng Minh Khôi' } });
+    fireEvent.click(button);
+    expect(await screen.findByText('elsewhere')).toBeInTheDocument();
   });
 });
 

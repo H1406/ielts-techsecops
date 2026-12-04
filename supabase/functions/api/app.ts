@@ -14,6 +14,7 @@ import { healthRoutes } from './routes/health.ts';
 import { inviteRoutes } from './routes/invites.ts';
 import { opsRoutes } from './routes/ops.ts';
 import { schedulerRoutes } from './routes/scheduler.ts';
+import { teacherRoutes } from './routes/teacher.ts';
 import { zaloLinkRoutes } from './routes/zalo_links.ts';
 import { zaloWebhookRoutes } from './routes/zalo_webhook.ts';
 
@@ -50,7 +51,7 @@ export function createApp(deps: Deps) {
   });
   app.notFound((c) => c.json({ error: { code: 'not_found', message: `No route ${c.req.method} ${c.req.path}` } }, 404));
 
-  for (const register of [healthRoutes, guardianRoutes, inviteRoutes, schedulerRoutes, zaloWebhookRoutes, zaloLinkRoutes, opsRoutes]) {
+  for (const register of [healthRoutes, guardianRoutes, inviteRoutes, schedulerRoutes, zaloWebhookRoutes, zaloLinkRoutes, teacherRoutes, opsRoutes]) {
     register(app, deps);
   }
 
@@ -77,7 +78,8 @@ export function createApp(deps: Deps) {
         { name: 'Zalo bot', description: 'Webhook called by the Zalo Bot Platform' },
         { name: 'Zalo linking', description: 'Teacher links guardians, students and class groups' },
         { name: 'Zalo delivery', description: 'Weekly report delivery tracking (FR-H05)' },
-        { name: 'Ops' },
+        { name: 'Reports', description: 'Weekly reports (FR-H04)' }, { name: 'Data governance', description: 'Deletion on request (FR-K02)' },
+        { name: 'Notifications', description: 'Web push, email and Zalo notices (FR-G01, FR-F04, FR-G04)' }, { name: 'Ops' },
       ],
     };
   });

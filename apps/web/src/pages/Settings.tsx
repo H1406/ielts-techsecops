@@ -1,6 +1,7 @@
 import { toCsv, validateReminderSettings, type TenantSettings } from '@domain/mod.ts';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PushToggle } from '../components/PushToggle.tsx';
 import { ErrorBox, Loading, Notice } from '../components/States.tsx';
 import { exportTenant, getSettings, saveSettings } from '../lib/api.ts';
 import { useCan } from '../lib/auth.tsx';
@@ -15,6 +16,7 @@ export default function Settings() {
   return (
     <div className="stack-lg">
       <h1>{t('settings.title')}</h1>
+      <PushToggle />
       {can('tenant.manage') && (loading ? <Loading /> : error || !data ? <ErrorBox onRetry={reload} /> : <SettingsForm initial={data} />)}
       {can('data.export') && <ExportCard />}
     </div>

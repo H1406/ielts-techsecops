@@ -1,7 +1,7 @@
 import { isValidBand } from '@domain/mod.ts';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { ErrorBox, Loading, Notice, Pct } from '../components/States.tsx';
 import { createClass, listClasses } from '../lib/api.ts';
 import { useCan } from '../lib/auth.tsx';
@@ -12,6 +12,7 @@ export default function ClassesList() {
   const { t } = useTranslation();
   const can = useCan();
   const navigate = useNavigate();
+  const notice = (useLocation().state as { notice?: string } | null)?.notice;
   const { data, loading, error, reload } = useAsync(listClasses);
   const [open, setOpen] = useState(false);
   if (loading) return <Loading />;
@@ -22,6 +23,7 @@ export default function ClassesList() {
         <h1>{t('classes.title')}</h1>
         {can('class.write') && !open && <button type="button" className="btn btn--primary" onClick={() => setOpen(true)}>+ {t('classes.create')}</button>}
       </header>
+      {notice && <Notice kind="ok" text={notice} />}
       {open && <ClassForm onCancel={() => setOpen(false)} onSave={async (input) => { const id = await createClass(input); navigate(`/teacher/classes/${id}`); }} />}
       {data.length === 0 && <p className="muted">{t('classes.empty')}</p>}
       <ul className="cards">

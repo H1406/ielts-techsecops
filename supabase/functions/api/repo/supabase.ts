@@ -4,7 +4,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { addDays } from '../../_shared/domain/time.ts';
 import { renderReportVi, type ReportData } from '../../_shared/domain/report.ts';
 import type {
-  AcceptInviteResult, AdminRepo, DeliveryRow, GuardianReportResult, OutboxItem, RedeemResult, ReportCandidate, UserRepo, ZaloChatRow,
+  AcceptInviteResult, AdminRepo, DeliveryRow, GuardianReportResult, NotificationItem, OutboxItem, RedeemResult, ReportCandidate, UserRepo, ZaloChatRow,
 } from '../deps.ts';
 import { ApiError, forbidden } from '../lib/errors.ts';
 
@@ -191,6 +191,88 @@ export function supabaseAdminRepo(db: SupabaseClient): AdminRepo {
       p_student: i.notification?.studentId ?? null, p_notification_kind: i.notification?.kind ?? null,
       p_local_date: i.notification?.localDate ?? null, p_notification_key: i.notification?.dedupeKey ?? null,
     }),
+
+    // BR-11 / FR-G04 / BR-10 -------------------------------------------------------------------
+    async alertCandidates(tenantId, weekStart, localDate) {
+      // deno-lint-ignore no-explicit-any
+      const rows = await rpc<any[]>('job_alert_candidates', { p_tenant: tenantId, p_week_start: weekStart, p_local_date: localDate });
+      return (rows ?? []).map((r) => ({ studentId: r.student_id, classId: r.class_id, taskDate: r.task_date, dueAt: r.due_at, status: r.status }));
+    },
+    recordAlert: (a) => rpc<boolean>('job_record_alert', {
+      p_tenant: a.tenantId, p_student: a.studentId, p_class: a.classId, p_kind: a.kind, p_week_start: a.weekStart, p_detail: a.detail,
+    }),
+    teacherDigest: (tenantId, localDate) => rpc<number>('job_teacher_digest', { p_tenant: tenantId, p_local_date: localDate }),
+    reviewReminder: (tenantId, weekStart, localDate) =>
+      rpc<number>('job_review_reminder', { p_tenant: tenantId, p_week_start: weekStart, p_local_date: localDate }),
+
+    // Notifications ----------------------------------------------------------------------------
+    async claimNotifications(limit): Promise<NotificationItem[]> {
+      // deno-lint-ignore no-explicit-any
+      const rows = await rpc<any[]>('notif_claim', { p_limit: limit, p_lease_seconds: 120 });
+      return (rows ?? []).map((r) => ({
+        id: r.id, tenantId: r.tenant_id, recipientUser: r.recipient_user, studentId: r.student_id, kind: r.kind,
+        payload: r.payload ?? {}, attempts: r.attempts, settings: r.settings, email: r.email, push: r.push ?? [], zaloChat: r.zalo_chat,
+      }));
+    },
+    async notificationResult(id, r) {
+      await rpc('notif_result', {
+        p_id: id, p_outcome: r.outcome, p_channel: r.outcome === 'sent' ? r.channel : null,
+        p_next_at: 'nextAt' in r ? r.nextAt.toISOString() : null, p_error: 'error' in r ? r.error : null,
+      });
+    },
+    async pushSubscriptionGone(endpoint) {
+      await rpc('push_subscription_gone', { p_endpoint: endpoint });
+    },
+
+    // FR-H04 send one ---------------------------------------------------------------------------
+    async getReport(id) {
+      const r = check(await db.from('weekly_reports').select('id, tenant_id, student_id, week_start, status').eq('id', id).maybeSingle(), 'report');
+      return r ? { id: r.id, tenantId: r.tenant_id, studentId: r.student_id, weekStart: r.week_start, status: r.status } : null;
+    },
+    async approveReport(id, reviewerId) {
+      check(await db.from('weekly_reports').update({ status: 'approved', reviewed_by: reviewerId }).eq('id', id).neq('status', 'sent'), 'approve');
+    },
+
+    // FR-K02 deletion ----------------------------------------------------------------------------
+    async getStudent(id) {
+      const r = check(await db.from('students').select('id, tenant_id, user_id').eq('id', id).maybeSingle(), 'student');
+      return r ? { id: r.id, tenantId: r.tenant_id, userId: r.user_id } : null;
+    },
+    async listStudentFiles(tenantId, studentId) {
+      // Walks <tenant>/<student>/<submission>/<file> (also catches uploads that were never submitted).
+      const out: string[] = [];
+      const walk = async (prefix: string, depth: number): Promise<void> => {
+        for (let offset = 0; ; offset += 1000) {
+          const { data, error } = await db.storage.from('submissions').list(prefix, { limit: 1000, offset });
+          if (error) throw new Error(`storage list: ${error.message}`);
+          for (const e of data ?? []) {
+            const path = `${prefix}/${e.name}`;
+            if (e.id) out.push(path); else if (depth < 3) await walk(path, depth + 1);
+          }
+          if (!data || data.length < 1000) break;
+        }
+      };
+      await walk(`${tenantId}/${studentId}`, 0);
+      return out;
+    },
+    async removeFiles(paths) {
+      let removed = 0;
+      for (let i = 0; i < paths.length; i += 100) {
+        const { data, error } = await db.storage.from('submissions').remove(paths.slice(i, i + 100));
+        if (error) throw new ApiError(502, 'storage_error', 'Files could not be removed; nothing else was deleted. Try again.');
+        removed += data?.length ?? 0;
+      }
+      return removed;
+    },
+    deleteStudentData: (studentId, actorId, files) =>
+      rpc<string | null>('delete_student_data', { p_student: studentId, p_actor: actorId, p_files_deleted: files }),
+    async deleteUserIfOrphan(userId) {
+      const { count } = await db.from('memberships').select('id', { count: 'exact', head: true }).eq('user_id', userId);
+      if ((count ?? 1) > 0) return false;
+      const { error } = await db.auth.admin.deleteUser(userId);
+      if (error) throw new Error(`delete user: ${error.message}`);
+      return true;
+    },
   };
 }
 

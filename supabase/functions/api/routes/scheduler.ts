@@ -10,13 +10,14 @@ const DispatchSummary = z.object({
 
 const route = createRoute({
   method: 'post', path: '/api/scheduler/tick', tags: ['Scheduler'], security: security.scheduler,
-  summary: 'Run due jobs once and drain the Zalo outbox (pg_cron, every 5 min)',
+  summary: 'Run due jobs once and drain the Zalo outbox and notification queue (pg_cron, every 5 min)',
   description: 'Idempotent: each job runs once per tenant-day (job_runs). Safe to call repeatedly.',
   responses: {
     200: { description: 'Jobs run', content: { 'application/json': { schema: z.object({
       ok: z.literal(true),
       ran: z.array(z.object({ tenant: z.string(), job: z.string(), ok: z.boolean(), out: z.record(z.string(), z.unknown()).optional() })),
       dispatch: DispatchSummary,
+      notifications: z.object({ claimed: z.number(), sent: z.number(), retry: z.number(), failed: z.number(), deferred: z.number() }),
     }).openapi('TickResult') } } },
     401: errorResponse('Bad secret'),
     503: errorResponse('Secret not configured'),

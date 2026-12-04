@@ -2,6 +2,7 @@ import { canSelfMark, completionStats, isCompleted } from '@domain/mod.ts';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { PushToggle } from '../components/PushToggle.tsx';
 import { ErrorBox, Loading } from '../components/States.tsx';
 import { StatusChip } from '../components/StatusChip.tsx';
 import { getStudentWeek, selfMarkTask } from '../lib/api.ts';
@@ -40,6 +41,7 @@ export default function StudentToday() {
       <TaskSection title={t('today.todayTasks')} tasks={todays} empty={t('today.noneToday')} onSelfMark={onSelfMark} />
       {overdue.length > 0 && <TaskSection title={t('today.overdue')} tasks={overdue} onSelfMark={onSelfMark} />}
       {upcoming.length > 0 && <TaskSection title={t('today.upcoming')} tasks={upcoming} muted />}
+      <PushToggle />
     </div>
   );
 }

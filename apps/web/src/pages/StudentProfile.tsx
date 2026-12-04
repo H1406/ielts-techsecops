@@ -1,9 +1,9 @@
 import { BAND_SKILLS, isValidBand, progressOf, type AssessmentRow } from '@domain/mod.ts';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { ErrorBox, Loading, Notice } from '../components/States.tsx';
-import { addAssessment, addGuardian, addNote, createInvite, createZaloLinkCode, getStudentProfile } from '../lib/api.ts';
+import { addAssessment, addGuardian, addNote, createInvite, createZaloLinkCode, deleteStudent, getStudentProfile } from '../lib/api.ts';
 import { useCan } from '../lib/auth.tsx';
 import { currentWeek, formatDate, formatDateTime } from '../lib/dates.ts';
 import { useAsync } from '../lib/useAsync.ts';
@@ -41,6 +41,8 @@ export default function StudentProfile() {
       {data.guardians && <Guardians p={data} canWrite={can('guardian.write')} onAdded={reload} />}
 
       {can('student.write') && <ZaloCode label={t('zalo.studentTitle')} hint={t('zalo.studentHint')} run={() => createZaloLinkCode('student', student.id)} />}
+
+      {can('data.delete') && <DeleteStudent id={student.id} name={student.fullName} />}
     </div>
   );
 }
@@ -197,5 +199,37 @@ function Guardians({ p, canWrite, onAdded }: { p: Profile; canWrite: boolean; on
         </form>
       )}
     </section>
+  );
+}
+
+/** FR-K02: permanent deletion on request, confirmed by typing the student's name. */
+function DeleteStudent({ id, name }: { id: string; name: string }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(false);
+  const matches = typed.trim().normalize('NFC') === name.trim().normalize('NFC');
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!matches) return;
+    setBusy(true); setErr(false);
+    try {
+      const r = await deleteStudent(id);
+      navigate('/teacher/classes', { replace: true, state: { notice: t('profile.deleted', { name, date: `${formatDate(r.backupsExpireAt.slice(0, 10))}/${r.backupsExpireAt.slice(0, 4)}` }) } });
+    } catch { setErr(true); setBusy(false); }
+  };
+
+  return (
+    <form className="card stack danger-zone" onSubmit={(e) => void submit(e)}>
+      <h2>{t('profile.deleteTitle')}</h2>
+      <p className="small">{t('profile.deleteHint')}</p>
+      <label className="field"><span>{t('profile.deleteConfirmLabel', { name })}</span>
+        <input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+      </label>
+      <button type="submit" className="btn btn--danger" disabled={!matches || busy}>{t('profile.deleteButton')}</button>
+      {err && <Notice kind="error" text={t('app.error')} />}
+    </form>
   );
 }

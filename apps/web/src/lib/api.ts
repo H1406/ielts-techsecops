@@ -575,6 +575,69 @@ export async function updateReport(id: string, patch: { status?: ReportReviewRow
   }).eq('id', id).neq('status', 'sent'));
 }
 
+/** Error from the `api` Edge Function with its HTTP status and `{ error: { code } }`. */
+async function invokeError(error: unknown): Promise<Error & { code: string; status: number | null }> {
+  const res = (error as { context?: Response }).context;
+  let code = 'error';
+  try { code = ((await res?.clone().json()) as { error?: { code?: string } })?.error?.code ?? code; } catch { /* not JSON */ }
+  return Object.assign(new Error(code), { code, status: res?.status ?? null });
+}
+
+/** FR-H04 "send one": approve + send this report now (server checks report.send). */
+export async function sendReportNow(id: string): Promise<{ enqueued: number }> {
+  if (isDemo) return demo.demoSendReportNow(id);
+  const { data, error } = await db().functions.invoke(`api/reports/${id}/send`, { method: 'POST' });
+  if (error) throw await invokeError(error);
+  return data as { enqueued: number };
+}
+
+export type DeliveryStatus = 'pending' | 'sent' | 'delivered' | 'opened' | 'failed';
+export interface DeliveryView { id: string; reportId: string; guardianLinkId: string | null; status: DeliveryStatus; attempts: number }
+
+/** FR-H05 delivery tracking for the review screen (needs report.review). */
+export async function listDeliveries(weekStart: string): Promise<DeliveryView[]> {
+  if (isDemo) return demo.demoDeliveries(weekStart);
+  const { data, error } = await db().functions.invoke(`api/zalo/deliveries?tenantId=${tenantId()}&weekStart=${weekStart}`, { method: 'GET' });
+  if (error) throw await invokeError(error);
+  return (data as { deliveries: DeliveryView[] }).deliveries;
+}
+
+/** Retry a failed delivery now (needs report.send). */
+export async function retryDelivery(id: string): Promise<void> {
+  if (isDemo) { demo.demoRetryDelivery(id); return; }
+  const { error } = await db().functions.invoke(`api/zalo/deliveries/${id}/retry`, { method: 'POST' });
+  if (error) throw await invokeError(error);
+}
+
+// ================================================================== data governance (FR-K02)
+
+/** Deletes the student, their work, reports and files. Backups age out by `backupsExpireAt`. */
+export async function deleteStudent(id: string): Promise<{ filesDeleted: number; backupsExpireAt: string }> {
+  if (isDemo) return demo.demoDeleteStudent(id);
+  const { data, error } = await db().functions.invoke(`api/students/${id}`, { method: 'DELETE' });
+  if (error) throw await invokeError(error);
+  return data as { filesDeleted: number; backupsExpireAt: string };
+}
+
+// ================================================================== web push (FR-G01, NFR-C02)
+
+/** VAPID public key from the server; null when push is not configured there. */
+export async function pushPublicKey(): Promise<string | null> {
+  if (isDemo) return null;
+  const { data, error } = await db().functions.invoke('api/push/public-key', { method: 'GET' });
+  if (error) return null;
+  return (data as { publicKey: string | null }).publicKey;
+}
+
+export async function savePushSubscription(sub: { endpoint: string; keys: { p256dh: string; auth: string } }): Promise<void> {
+  const userId = await myUserId();
+  check(await db().from('push_subscriptions').upsert({ user_id: userId, endpoint: sub.endpoint, keys: sub.keys }, { onConflict: 'endpoint' }));
+}
+
+export async function deletePushSubscription(endpoint: string): Promise<void> {
+  check(await db().from('push_subscriptions').delete().eq('endpoint', endpoint));
+}
+
 // ================================================================== settings + export (NFR-M02, FR-K01)
 
 export async function getSettings(): Promise<TenantSettings> {
