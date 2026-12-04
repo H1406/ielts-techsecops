@@ -9,6 +9,7 @@ import type {
 } from '../deps.ts';
 import { sha256Hex } from '../lib/crypto.ts';
 import { forbidden } from '../lib/errors.ts';
+import { memoryHomeworkAdmin, memoryHomeworkUser, type MemHwSub, type MemHwTask } from './homework_memory.ts';
 
 type ReportStatus = ReportCandidate['reportStatus'];
 
@@ -58,6 +59,8 @@ export class MemoryStore {
   guardianTokens: { hash: string; guardianLinkId: string }[] = [];
   jobRuns = new Map<string, 'running' | 'succeeded' | 'failed'>();
   users = new Map<string, MemUser>(); // bearer token → user
+  hwTasks: MemHwTask[] = [];
+  hwSubs: MemHwSub[] = [];
   private seq = 0;
 
   constructor(readonly now: () => Date = () => new Date()) {}
@@ -121,6 +124,7 @@ export function memoryAdminRepo(s: MemoryStore): AdminRepo {
   }
 
   return {
+    ...memoryHomeworkAdmin(s),
     async listTenants() { return s.tenants.map((t) => ({ id: t.id, settings: t.settings })); },
     async claimJob(job, runKey) {
       const k = `${job}|${runKey}`;
@@ -438,6 +442,7 @@ export function memoryUserRepo(s: MemoryStore, authorization: string | null): Us
   }
 
   return {
+    ...memoryHomeworkUser(s, has, inScope),
     async userId() { return user?.userId ?? null; },
     async hasPerm(tenantId, perm) { return has(tenantId, perm); },
     async createLinkCode(kind, targetId, hex) {
@@ -579,9 +584,12 @@ export async function seedDemo(d: MemoryDeps): Promise<void> {
     { id: DEMO.studentHoa, tenantId: T, classId: DEMO.class, fullName: 'Trần Hoa', birthYear: 1998, adultOptIn: false, enrolled: true, reminderPrefs: null },
   );
   s.guardianLinks.push({ id: DEMO.guardianLinkMinh, tenantId: T, studentId: DEMO.studentMinh, consentAt: null, consentRecord: null, revoked: false });
-  const ownerPerms = ['tenant.manage', 'class.read', 'class.write', 'student.read', 'student.write', 'guardian.contact.read', 'guardian.write', 'report.review', 'report.send', 'alert.read', 'data.delete'];
+  const ownerPerms = ['tenant.manage', 'class.read', 'class.write', 'student.read', 'student.write', 'guardian.contact.read', 'guardian.write', 'challenge.write', 'report.review', 'report.send', 'alert.read', 'data.delete'];
   s.users.set('demo-owner', { userId: 'user-owner', perms: { [T]: ownerPerms } });
   s.users.set('demo-assistant', { userId: 'user-ta', perms: { [T]: ['class.read', 'student.read', 'alert.read'] }, classScope: [DEMO.class] });
+  // A signed-in student (web homework, FR-HW): Bearer demo-student plays Nguyễn Minh.
+  s.users.set('demo-student', { userId: 'user-minh-student', perms: { [T]: ['self.work', 'self.report.read'] } });
+  s.studentUsers.set(DEMO.studentMinh, 'user-minh-student');
   s.memberships.push({ userId: 'user-owner', tenantId: T, role: 'owner' }, { userId: 'user-ta', tenantId: T, role: 'assistant' });
   await s.addCode('guardian', DEMO.guardianLinkMinh, T, 'GUARD-22222');
   await s.addCode('student', DEMO.studentMinh, T, 'STUDY-22222');

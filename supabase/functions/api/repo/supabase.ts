@@ -273,7 +273,83 @@ export function supabaseAdminRepo(db: SupabaseClient): AdminRepo {
       if (error) throw new Error(`delete user: ${error.message}`);
       return true;
     },
+
+    // ------------------------------------------------------------------ web homework (FR-HW)
+    async homeworkForStaff(taskId) {
+      // deno-lint-ignore no-explicit-any
+      const r = check(await db.from('tasks').select(`id, tenant_id, title, prompt, prompt_media, skill, evidence_type, task_date, due_at, est_minutes,
+          min_words, max_attempts, answer_reveal, released_at, challenge:challenges!inner(class_id, week_start, class:classes(name)),
+          task_questions(id, position, kind, prompt, options, answer, word_limit, explanation, points)`)
+        .eq('id', taskId).maybeSingle(), 'homework') as any;
+      if (!r) return null;
+      const cutoff = await rpc<string>('hw_cutoff', { p_tenant: r.tenant_id, p_week_start: r.challenge.week_start }).catch(() => null);
+      return {
+        task: {
+          id: r.id, tenantId: r.tenant_id, classId: r.challenge.class_id, className: r.challenge.class?.name ?? '', weekStart: r.challenge.week_start,
+          taskDate: r.task_date, dueAt: r.due_at, cutoffAt: cutoff ?? r.due_at, skill: r.skill, evidenceType: r.evidence_type, title: r.title,
+          prompt: r.prompt, promptMedia: r.prompt_media ?? [], estMinutes: r.est_minutes, minWords: r.min_words, maxAttempts: r.max_attempts,
+          answerReveal: r.answer_reveal, releasedAt: r.released_at,
+        },
+        // deno-lint-ignore no-explicit-any
+        questions: (r.task_questions ?? []).sort((a: any, b: any) => a.position - b.position).map((q: any) => ({
+          id: q.id, kind: q.kind, prompt: q.prompt, options: q.options ?? undefined, answer: q.answer, wordLimit: q.word_limit,
+          explanation: q.explanation, points: q.points,
+        })),
+      };
+    },
+    async homeworkResults(taskId) {
+      // deno-lint-ignore no-explicit-any
+      const rows = (check(await db.from('submissions')
+        .select('student_id, status, evidence_at, student:students(full_name), submission_versions(id, created_at, is_draft, answers, score, max_score, word_count, file_paths)')
+        .eq('task_id', taskId), 'results') ?? []) as any[];
+      return rows.map((r) => {
+        // deno-lint-ignore no-explicit-any
+        const finals = (r.submission_versions ?? []).filter((v: any) => !v.is_draft).sort((a: any, b: any) => a.created_at.localeCompare(b.created_at));
+        const last = finals[finals.length - 1];
+        return {
+          studentId: r.student_id, studentName: r.student?.full_name ?? '', status: r.status, evidenceAt: r.evidence_at,
+          // deno-lint-ignore no-explicit-any
+          attempts: finals.filter((v: any) => v.answers).map((v: any) => ({ id: v.id, createdAt: v.created_at, answers: v.answers, score: v.score, maxScore: v.max_score })),
+          wordCount: last?.word_count ?? null, fileCount: last?.file_paths?.length ?? 0,
+        };
+      }).sort((a, b) => a.studentName.localeCompare(b.studentName, 'vi'));
+    },
+    async rescoreAttempts(updates) {
+      let n = 0;
+      for (const u of updates) {
+        check(await db.from('submission_versions').update({ score: u.score, max_score: u.maxScore }).eq('id', u.attemptId), 'rescore');
+        n++;
+      }
+      return n;
+    },
+    async studentQuiz(taskId, userId) {
+      // deno-lint-ignore no-explicit-any
+      const r = await rpc<any>('hw_student_context', { p_task: taskId, p_user: userId });
+      return r ?? null;
+    },
+    async markQuizStarted(taskId, userId) {
+      await rpc('hw_mark_started', { p_task: taskId, p_user: userId });
+    },
+    async recordAttempt({ taskId, userId, answers, score, maxScore }) {
+      const { data, error } = await db.rpc('hw_record_attempt', { p_task: taskId, p_user: userId, p_answers: answers, p_score: score, p_max_score: maxScore });
+      if (error) {
+        if (error.message === 'attempts_exhausted') return { ok: false, reason: 'attempts_exhausted' };
+        if (error.message === 'no_questions') return { ok: false, reason: 'no_questions' };
+        if (error.message === 'closed') return { ok: false, reason: 'closed' };
+        if (error.code === '42501') return { ok: false, reason: 'not_available' };
+        throw new Error(`hw_record_attempt: ${error.message}`);
+      }
+      return { ok: true, status: data.status, attemptNo: data.attemptNo, submittedAt: data.submittedAt };
+    },
   };
+}
+
+/** SQL errors from the homework RPCs: permission → 403, constraint / bad value → 422 (e.g. Sunday, due after cutoff). */
+// deno-lint-ignore no-explicit-any
+function homeworkError(error: any): never {
+  if (error.code === '42501') throw forbidden();
+  if (['23514', '22023', '22P02', '22007', '22008', '23502'].includes(error.code)) throw new ApiError(422, 'invalid_homework', error.message);
+  throw new Error(`homework: ${error.message}`);
 }
 
 export function supabaseUserRepo(url: string, anonKey: string, authorization: string | null): UserRepo {
@@ -322,5 +398,15 @@ export function supabaseUserRepo(url: string, anonKey: string, authorization: st
       }));
     },
     retryDelivery: (id) => rpc<number>('zalo_retry_delivery', { p_delivery: id }),
+    canClass: (classId, perm) => rpc<boolean>('my_can_class', { p_class: classId, p_perm: perm }),
+    async createHomework(input) {
+      const { data, error } = await db.rpc('hw_create_homework', { p: input });
+      if (error) homeworkError(error);
+      return data as { classId: string; taskId: string; released: boolean }[];
+    },
+    async updateHomework(taskId, patch) {
+      const { error } = await db.rpc('hw_update_homework', { p_task: taskId, p: patch });
+      if (error) homeworkError(error);
+    },
   };
 }
