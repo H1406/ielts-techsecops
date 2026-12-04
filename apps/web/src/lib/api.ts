@@ -11,9 +11,11 @@ import { isDemo, supabase } from './supabase.ts';
 import type {
   AlertView,
   CalendarCell, ChallengePayload, ClassCalendar, ClassDetail, ClassGrid, ClassInput, ClassSummary, GradeView, GradingItem,
-  GradingSubmission, GuardianReport, ReportReviewRow, StudentProfile, StudentRecord, StudentWeek, SubmissionVersion,
+  GradingSubmission, GuardianReport, HomeworkInput, HomeworkListItem, HomeworkPatch, HomeworkResults, PromptMediaItem,
+  QuizAttemptResult, ReportReviewRow, StaffHomework, StudentProfile, StudentQuiz, StudentRecord, StudentWeek, SubmissionVersion,
   TaskDetail, TaskItem, TeacherDashboard, TemplateSummary,
 } from './types.ts';
+import * as hwDemo from './demoHomework.ts';
 
 function db() {
   if (!supabase) throw new Error('Supabase is not configured');
@@ -239,7 +241,7 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail | null> 
         submission_versions(created_at, body_text, word_count, file_paths, audio_seconds, is_draft),
         grades(overall, criteria, comment))`)
     .eq('id', taskId).maybeSingle()) as unknown as (Omit<TaskRow, 'submissions'> & {
-      prompt: string; prompt_media: { type: 'image' | 'link'; url: string }[]; min_words: number | null; min_audio_seconds: number | null;
+      prompt: string; prompt_media: { type: 'image' | 'link'; url?: string; path?: string }[]; min_words: number | null; min_audio_seconds: number | null;
       challenge: { week_start: string };
       submissions: { id: string; student_id: string; status: SubmissionStatus; evidence_at: string | null; late_reason: LateReason | null;
         submission_versions: { created_at: string; body_text: string | null; word_count: number | null; file_paths: string[]; audio_seconds: number | null; is_draft: boolean }[];
@@ -254,7 +256,7 @@ export async function getTaskDetail(taskId: string): Promise<TaskDetail | null> 
   const grade = Array.isArray(s?.grades) ? s.grades[0] ?? null : s?.grades ?? null;
   return {
     task: { ...toTask(r), status: s?.status ?? 'not_started', evidenceAt: s?.evidence_at ?? null, prompt: r.prompt,
-            minWords: r.min_words, minAudioSeconds: r.min_audio_seconds, promptMedia: r.prompt_media ?? [] },
+            minWords: r.min_words, minAudioSeconds: r.min_audio_seconds, promptMedia: await signMedia(r.prompt_media ?? []) },
     weekStart: r.challenge.week_start,
     submissionId: s?.id ?? null,
     draftText: latestText,
@@ -687,4 +689,94 @@ export async function getGuardianReport(token: string): Promise<GuardianReport |
   const { data, error } = await db().functions.invoke('api/guardian/report', { body: { token } });
   if (error) return null;
   return data as GuardianReport;
+}
+
+// ================================================================== web homework (FR-HW)
+// Quizzes go through the `api` Edge Function: answer keys never reach the browser before the reveal rule allows.
+
+async function callApi<T>(path: string, method: 'GET' | 'POST' | 'PUT', body?: unknown): Promise<T> {
+  const { data, error } = await db().functions.invoke(path, { method, body: body as Record<string, unknown> | undefined });
+  if (error) throw await invokeError(error);
+  return data as T;
+}
+
+/** Turn stored task-media paths into short-lived signed URLs (storage RLS decides who may read them, SEC-08). */
+async function signMedia(items: { type: 'image' | 'link'; url?: string; path?: string }[]): Promise<PromptMediaItem[]> {
+  if (isDemo) return hwDemo.demoSignMedia(items);
+  const paths = items.filter((m) => m.type === 'image' && m.path).map((m) => m.path!);
+  const signed = new Map<string, string>();
+  if (paths.length) {
+    const res = check(await db().storage.from('task-media').createSignedUrls(paths, 3600)) ?? [];
+    res.forEach((x, i) => { if (x.signedUrl) signed.set(paths[i], x.signedUrl); });
+  }
+  return items.flatMap((m): PromptMediaItem[] => {
+    if (m.path) { const url = signed.get(m.path); return url ? [{ type: 'image', path: m.path, url }] : []; }
+    return m.url ? [{ type: m.type, url: m.url }] : [];
+  });
+}
+
+export const signTaskMedia = signMedia;
+
+/** Upload one prompt image (already compressed) to task-media/<tenant>/<uuid>.jpg; returns the stored path. */
+export async function uploadTaskImage(file: Blob): Promise<string> {
+  if (isDemo) return hwDemo.demoUploadImage(file);
+  const path = `${tenantId()}/${crypto.randomUUID()}.jpg`;
+  check(await db().storage.from('task-media').upload(path, file, { contentType: 'image/jpeg', upsert: false }));
+  return path;
+}
+
+/** Every task of the week per class, as homework cards with done/assigned (BR-03 numerator statuses). */
+export async function listHomework(weekStart: string): Promise<HomeworkListItem[]> {
+  if (isDemo) return hwDemo.demoListHomework(weekStart);
+  const classes = await loadClasses();
+  if (!classes.length) return [];
+  const rows = check(await db().from('challenges')
+    .select('class_id, tasks(id, title, skill, evidence_type, task_date, due_at, released_at, task_questions(count), submissions(status))')
+    .eq('week_start', weekStart).in('class_id', classes.map((c) => c.id))) as unknown as {
+      class_id: string;
+      tasks: { id: string; title: string; skill: TaskItem['skill']; evidence_type: TaskItem['evidenceType']; task_date: string; due_at: string;
+        released_at: string | null; task_questions: { count: number }[]; submissions: { status: SubmissionStatus }[] }[];
+    }[];
+  return rows.flatMap((ch) => ch.tasks.map((t): HomeworkListItem => {
+    const subs = t.submissions.filter((x) => x.status !== 'excused');
+    return {
+      id: t.id, classId: ch.class_id, className: classes.find((c) => c.id === ch.class_id)?.name ?? '', title: t.title, skill: t.skill,
+      evidenceType: t.evidence_type, taskDate: t.task_date, dueAt: t.due_at, released: !!t.released_at,
+      questionCount: t.task_questions?.[0]?.count ?? 0, assigned: subs.length,
+      completed: subs.filter((x) => ['submitted', 'late', 'self_marked', 'graded'].includes(x.status)).length,
+    };
+  })).sort((a, b) => a.taskDate.localeCompare(b.taskDate) || a.className.localeCompare(b.className, 'vi'));
+}
+
+export async function createHomework(input: HomeworkInput): Promise<{ classId: string; taskId: string; released: boolean }[]> {
+  if (isDemo) return hwDemo.demoCreateHomework(input);
+  return (await callApi<{ items: { classId: string; taskId: string; released: boolean }[] }>('api/homework', 'POST', input)).items;
+}
+
+export async function getHomework(id: string): Promise<StaffHomework | null> {
+  if (isDemo) return hwDemo.demoGetHomework(id);
+  try { return await callApi<StaffHomework>(`api/homework/${id}`, 'GET'); } catch (e) {
+    if ((e as { status?: number }).status === 404) return null;
+    throw e;
+  }
+}
+
+export async function updateHomework(id: string, patch: HomeworkPatch): Promise<{ rescored: number }> {
+  if (isDemo) return hwDemo.demoUpdateHomework(id, patch);
+  return callApi<{ rescored: number }>(`api/homework/${id}`, 'PUT', patch);
+}
+
+export async function getHomeworkResults(id: string): Promise<HomeworkResults> {
+  if (isDemo) return hwDemo.demoHomeworkResults(id);
+  return callApi<HomeworkResults>(`api/homework/${id}/results`, 'GET');
+}
+
+export async function getStudentQuiz(id: string): Promise<StudentQuiz> {
+  if (isDemo) return hwDemo.demoStudentQuiz(id);
+  return callApi<StudentQuiz>(`api/homework/${id}/quiz`, 'GET');
+}
+
+export async function submitQuiz(id: string, answers: Record<string, unknown>): Promise<QuizAttemptResult> {
+  if (isDemo) return hwDemo.demoSubmitQuiz(id, answers as never);
+  return callApi<QuizAttemptResult>(`api/homework/${id}/attempts`, 'POST', { answers });
 }

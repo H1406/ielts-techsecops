@@ -6,6 +6,7 @@ their students and guardians. Vietnamese UI, Supabase backend.
 - **Spec and conventions:** [CLAUDE.md](CLAUDE.md) (summarises the SRS v1.0 draft)
 - **Console setup (Supabase + Google OAuth):** [docs/setup-supabase-oauth.md](docs/setup-supabase-oauth.md)
 - **Zalo bot (parent reports in groups and 1:1):** [docs/setup-zalo-bot.md](docs/setup-zalo-bot.md)
+- **Data model and data flows (ERD + DFD, incl. web homework):** [docs/erd-dfd.md](docs/erd-dfd.md)
 
 ## Quick start (no backend needed)
 

@@ -4,18 +4,22 @@
 import {
   addDays, classifySubmission, completionStats, countWords, criteriaOverall, cutoffInstant, defaultDueAt,
   isCompleted, progressOf, renderReportVi, resolveSettings, weekFigures, zonedToInstant,
-  type LateReason, type ReportData, type SubmissionStatus, type TenantSettings,
+  type AnswerReveal, type LateReason, type Question, type ReportData, type SubmissionStatus, type TenantSettings,
 } from '@domain/mod.ts';
 import { currentWeek } from './dates.ts';
 import type {
   CalendarTask, ChallengePayload, ClassCalendar, ClassDetail, ClassInput, ClassSummary, GradeView, GradingItem,
   GradingSubmission, GuardianRecord, GuardianReport, ReportReviewRow, StudentProfile, StudentRecord, StudentWeek,
-  SubmissionVersion, TaskDetail, TaskItem, TeacherDashboard, TemplateSummary,
+  StoredMedia, SubmissionVersion, TaskDetail, TaskItem, TeacherDashboard, TemplateSummary,
 } from './types.ts';
 
 // ------------------------------------------------------------------ seed
 
-interface DTask extends CalendarTask { prompt: string; minWords: number | null; minAudioSeconds: number | null; classId: string; weekStart: string }
+export interface DTask extends CalendarTask {
+  prompt: string; minWords: number | null; minAudioSeconds: number | null; classId: string; weekStart: string;
+  /** Web homework (FR-HW): set on tasks created from the homework page. Undefined = seeded challenge task. */
+  questions?: Question[]; maxAttempts?: number | null; answerReveal?: AnswerReveal; promptMedia?: StoredMedia[]; releasedAt?: string | null;
+}
 interface DChallenge { classId: string; weekStart: string; theme: string; vocab: ChallengePayload['vocab']; tasks: DTask[] }
 interface DSub { status: SubmissionStatus; evidenceAt: string | null; lateReason: LateReason | null; versions: SubmissionVersion[]; grade: GradeView | null }
 interface DStudent extends StudentRecord { classId: string | null }
@@ -306,17 +310,19 @@ export function demoStudentWeek(weekStart = currentWeek().weekStart): StudentWee
   const { today } = currentWeek();
   // Tasks appear once their week has started (mirrors release at publish; daily release hides later days).
   const tasks: TaskItem[] = (weekStart <= today ? tasksOf(me().classId!, weekStart) : [])
+    .filter((t) => t.releasedAt !== null) // homework not yet opened stays hidden (FR-C04)
     .map((t) => { const x = sub(t, DEMO_STUDENT_ID); return { ...pub(t), status: x.status, evidenceAt: x.evidenceAt }; });
   return { studentName: 'Minh', today, weekStart, tasks };
 }
 
 export function demoTaskDetail(taskId: string): TaskDetail | null {
   const t = findTask(taskId);
-  if (!t || t.classId !== me().classId) return null; // BR-06: only own class tasks
+  if (!t || t.classId !== me().classId || t.releasedAt === null) return null; // BR-06: only own class tasks
   const x = sub(t, DEMO_STUDENT_ID);
   const drafts = x.versions.filter((v) => v.isDraft);
   return {
-    task: { ...pub(t), status: x.status, evidenceAt: x.evidenceAt, prompt: t.prompt, minWords: t.minWords, minAudioSeconds: t.minAudioSeconds, promptMedia: [] },
+    task: { ...pub(t), status: x.status, evidenceAt: x.evidenceAt, prompt: t.prompt, minWords: t.minWords, minAudioSeconds: t.minAudioSeconds,
+      promptMedia: (t.promptMedia ?? []).map((m) => (m.type === 'image' ? { type: 'image' as const, path: m.path, url: demoImages.get(m.path) ?? m.path } : m)) },
     weekStart: t.weekStart, submissionId: subKey(t.id, DEMO_STUDENT_ID),
     draftText: drafts[drafts.length - 1]?.bodyText ?? x.versions.filter((v) => !v.isDraft).at(-1)?.bodyText ?? '',
     lateReason: x.lateReason, versions: x.versions.filter((v) => !v.isDraft), grade: x.grade,
@@ -493,3 +499,11 @@ export function demoExport(): Record<string, Record<string, unknown>[]> {
     guardians: store.guardians.map((g) => ({ ...g })),
   };
 }
+
+/** Demo prompt images: stored path → object URL (the real app signs task-media paths). */
+export const demoImages = new Map<string, string>();
+
+/** Internals for the web homework demo (demoHomework.ts). Demo mode only. */
+export const demoInternals = {
+  store, sub, findTask, tasksOf, studentsOf, newId, chKey, subKey, me, className, settings: () => S,
+};

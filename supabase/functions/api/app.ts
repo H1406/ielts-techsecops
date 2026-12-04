@@ -11,6 +11,7 @@ import { ApiError } from './lib/errors.ts';
 import { SECURITY_SCHEMES } from './lib/schemas.ts';
 import { guardianRoutes } from './routes/guardian.ts';
 import { healthRoutes } from './routes/health.ts';
+import { homeworkRoutes } from './routes/homework.ts';
 import { inviteRoutes } from './routes/invites.ts';
 import { opsRoutes } from './routes/ops.ts';
 import { schedulerRoutes } from './routes/scheduler.ts';
@@ -40,7 +41,7 @@ export function createApp(deps: Deps) {
   app.use('/api/*', cors({
     origin: deps.config.appBaseUrl || '*',
     allowHeaders: ['authorization', 'x-client-info', 'apikey', 'content-type', 'x-request-id'],
-    allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   }));
   app.use('/api/*', bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ error: { code: 'payload_too_large', message: 'Body over 1 MB' } }, 413) }));
 
@@ -51,7 +52,7 @@ export function createApp(deps: Deps) {
   });
   app.notFound((c) => c.json({ error: { code: 'not_found', message: `No route ${c.req.method} ${c.req.path}` } }, 404));
 
-  for (const register of [healthRoutes, guardianRoutes, inviteRoutes, schedulerRoutes, zaloWebhookRoutes, zaloLinkRoutes, teacherRoutes, opsRoutes]) {
+  for (const register of [healthRoutes, guardianRoutes, inviteRoutes, schedulerRoutes, zaloWebhookRoutes, zaloLinkRoutes, teacherRoutes, homeworkRoutes, opsRoutes]) {
     register(app, deps);
   }
 
@@ -78,6 +79,7 @@ export function createApp(deps: Deps) {
         { name: 'Zalo bot', description: 'Webhook called by the Zalo Bot Platform' },
         { name: 'Zalo linking', description: 'Teacher links guardians, students and class groups' },
         { name: 'Zalo delivery', description: 'Weekly report delivery tracking (FR-H05)' },
+        { name: 'Homework', description: 'Web homework: assign, answer online (MCQ, T/F/NG, gap fill), auto-grade, results (FR-HW)' },
         { name: 'Reports', description: 'Weekly reports (FR-H04)' }, { name: 'Data governance', description: 'Deletion on request (FR-K02)' },
         { name: 'Notifications', description: 'Web push, email and Zalo notices (FR-G01, FR-F04, FR-G04)' }, { name: 'Ops' },
       ],

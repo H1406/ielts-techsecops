@@ -1,4 +1,6 @@
-import type { AssessmentRow, EvidenceType, LateReason, ReportData, Skill, SubmissionStatus } from '@domain/mod.ts';
+import type {
+  Answer, AnswerReveal, AssessmentRow, EvidenceType, LateReason, PublicQuestion, Question, ReportData, Skill, SubmissionStatus,
+} from '@domain/mod.ts';
 
 export interface TenantContext {
   tenantId: string;
@@ -88,8 +90,11 @@ export interface SubmissionVersion { createdAt: string; wordCount: number | null
 
 export interface GradeView { overall: number | null; criteria: Record<string, number> | null; comment: string | null }
 
+/** Prompt attachment: an image in the task-media bucket (`path`, signed into `url` for display) or a link. */
+export interface PromptMediaItem { type: 'image' | 'link'; url: string; path?: string }
+
 export interface TaskDetail {
-  task: TaskItem & { prompt: string; minWords: number | null; minAudioSeconds: number | null; promptMedia: { type: 'image' | 'link'; url: string }[] };
+  task: TaskItem & { prompt: string; minWords: number | null; minAudioSeconds: number | null; promptMedia: PromptMediaItem[] };
   weekStart: string;
   submissionId: string | null;
   draftText: string;
@@ -204,4 +209,84 @@ export interface AlertView {
   detail: { days?: string[]; completed?: number; assignable?: number };
   createdAt: string;
   digested: boolean;
+}
+
+// ------------------------------------------------------------------ web homework (FR-HW)
+
+export type StoredMedia = { type: 'image'; path: string } | { type: 'link'; url: string };
+
+export interface HomeworkInput {
+  classIds: string[];
+  taskDate: string;
+  dueTime: string;
+  skill: Skill;
+  evidenceType: EvidenceType;
+  title: string;
+  prompt: string;
+  promptMedia: StoredMedia[];
+  estMinutes: number;
+  minWords: number | null;
+  minAudioSeconds: number | null;
+  maxAttempts: number | null;
+  answerReveal: AnswerReveal;
+  releaseNow: boolean;
+  theme: string | null;
+  questions: Question[];
+}
+
+export type HomeworkPatch = Partial<Pick<HomeworkInput,
+  'title' | 'prompt' | 'promptMedia' | 'estMinutes' | 'dueTime' | 'minWords' | 'maxAttempts' | 'answerReveal' | 'questions'>> & { confirmRescore?: boolean };
+
+export interface HomeworkListItem {
+  id: string;
+  classId: string;
+  className: string;
+  title: string;
+  skill: Skill;
+  evidenceType: EvidenceType;
+  taskDate: string;
+  dueAt: string;
+  released: boolean;
+  questionCount: number;
+  assigned: number;
+  completed: number;
+}
+
+export interface StaffHomework {
+  task: {
+    id: string; classId: string; className: string; weekStart: string; taskDate: string; dueAt: string; cutoffAt: string;
+    skill: Skill; evidenceType: EvidenceType; title: string; prompt: string; promptMedia: StoredMedia[]; estMinutes: number;
+    minWords: number | null; maxAttempts: number | null; answerReveal: AnswerReveal; releasedAt: string | null;
+  };
+  questions: Question[];
+}
+
+export interface HomeworkResults {
+  summary: { assigned: number; completed: number; completionPct: number | null; onTimePct: number | null; avgScorePct: number | null };
+  students: {
+    studentId: string; name: string; status: SubmissionStatus; evidenceAt: string | null; attempts: number;
+    score: number | null; maxScore: number | null; pct: number | null; wordCount: number | null; fileCount: number;
+  }[];
+  questions: { id: string; attempted: number; correct: number; pct: number | null }[];
+}
+
+export interface QuizReviewItem {
+  id: string; answered: boolean; correct: boolean; points: number; earned: number;
+  key: number | number[] | string | string[] | null; explanation: string | null;
+}
+
+export interface StudentQuiz {
+  task: { id: string; title: string; prompt: string; skill: Skill; taskDate: string; dueAt: string; estMinutes: number; maxAttempts: number | null; answerReveal: AnswerReveal };
+  status: SubmissionStatus;
+  questions: PublicQuestion[];
+  attempts: { attemptNo: number; createdAt: string; score: number; maxScore: number; pct: number | null }[];
+  attemptsLeft: number | null;
+  canAttempt: boolean;
+  lastAnswers: Record<string, Answer> | null;
+  review: QuizReviewItem[] | null;
+}
+
+export interface QuizAttemptResult {
+  status: SubmissionStatus; attemptNo: number; score: number; maxScore: number; pct: number | null;
+  answered: number; total: number; attemptsLeft: number | null; review: QuizReviewItem[] | null;
 }

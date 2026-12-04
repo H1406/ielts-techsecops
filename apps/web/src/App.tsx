@@ -18,6 +18,9 @@ const StudentProfile = lazy(() => import('./pages/StudentProfile.tsx'));
 const GradingQueue = lazy(() => import('./pages/Grading.tsx').then((m) => ({ default: m.GradingQueue })));
 const GradeSubmission = lazy(() => import('./pages/Grading.tsx').then((m) => ({ default: m.GradeSubmission })));
 const ChallengeEditor = lazy(() => import('./pages/ChallengeEditor.tsx'));
+const HomeworkList = lazy(() => import('./pages/HomeworkList.tsx'));
+const HomeworkEditor = lazy(() => import('./pages/HomeworkEditor.tsx'));
+const HomeworkDetail = lazy(() => import('./pages/HomeworkDetail.tsx'));
 const ReportsReview = lazy(() => import('./pages/ReportsReview.tsx'));
 const Settings = lazy(() => import('./pages/Settings.tsx'));
 const StudentToday = lazy(() => import('./pages/StudentToday.tsx'));
@@ -48,6 +51,10 @@ export const routes = [
       { path: '/teacher/grading', element: teacher(<GradingQueue />) },
       { path: '/teacher/grading/:id', element: teacher(<GradeSubmission />) },
       { path: '/teacher/challenges/new', element: teacher(<ChallengeEditor />) },
+      { path: '/teacher/homework', element: teacher(<HomeworkList />) },
+      { path: '/teacher/homework/new', element: teacher(<HomeworkEditor />) },
+      { path: '/teacher/homework/:id', element: teacher(<HomeworkDetail />) },
+      { path: '/teacher/homework/:id/edit', element: teacher(<HomeworkEditor />) },
       { path: '/teacher/reports', element: teacher(<ReportsReview />) },
       { path: '/teacher/settings', element: teacher(<Settings />) },
       { path: '/today', element: student(<StudentToday />) },

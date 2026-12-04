@@ -1,5 +1,7 @@
 // Ports used by the routed API. Real implementations: repo/supabase.ts + zalo/client.ts.
 // In-memory implementations (tests and the local Swagger demo): dev/memory.ts.
+import type { AnswerReveal, Answers, Question } from '../_shared/domain/quiz.ts';
+import type { EvidenceType, Skill, SubmissionStatus } from '../_shared/domain/submission.ts';
 import type { ChatKind, LinkTargetKind, OutboxKind } from '../_shared/domain/zalo.ts';
 
 export type LogLevel = 'info' | 'warn' | 'error';
@@ -133,6 +135,85 @@ export type NotificationOutcome =
 export interface ReportRow { id: string; tenantId: string; studentId: string; weekStart: string; status: ReportCandidate['reportStatus'] }
 export interface StudentRow { id: string; tenantId: string; userId: string | null }
 
+// ----------------------------------------------------------------------------- web homework (FR-HW)
+
+/** Image stored in the task-media bucket (`<tenant_id>/<file>`) or an external link. */
+export type PromptMedia = { type: 'image'; path: string } | { type: 'link'; url: string };
+
+export interface HomeworkTask {
+  id: string;
+  tenantId: string;
+  classId: string;
+  className: string;
+  weekStart: string;
+  taskDate: string;
+  dueAt: string;
+  cutoffAt: string;
+  skill: Skill;
+  evidenceType: EvidenceType;
+  title: string;
+  prompt: string;
+  promptMedia: PromptMedia[];
+  estMinutes: number;
+  minWords: number | null;
+  maxAttempts: number | null;
+  answerReveal: AnswerReveal;
+  releasedAt: string | null;
+}
+
+export interface QuizAttempt { id: string; createdAt: string; answers: Answers; score: number; maxScore: number }
+
+/** Staff view of one homework task, answer keys included (never returned to a student). */
+export interface StaffHomework { task: HomeworkTask; questions: Question[] }
+
+export interface HomeworkResultRow {
+  studentId: string;
+  studentName: string;
+  status: SubmissionStatus;
+  evidenceAt: string | null;
+  attempts: QuizAttempt[];
+  /** Latest final text/photo version, for W tasks: counts only, the files stay in Storage. */
+  wordCount: number | null;
+  fileCount: number;
+}
+
+/** Everything needed to show or score a quiz for one student (from hw_student_context). */
+export interface StudentQuizContext {
+  tenantId: string;
+  studentId: string;
+  submissionId: string;
+  status: SubmissionStatus;
+  task: Omit<HomeworkTask, 'tenantId' | 'classId' | 'className' | 'promptMedia' | 'minWords' | 'releasedAt'>;
+  questions: Question[];
+  attempts: QuizAttempt[];
+}
+
+export type RecordAttemptResult =
+  | { ok: true; status: SubmissionStatus; attemptNo: number; submittedAt: string }
+  | { ok: false; reason: 'not_available' | 'closed' | 'attempts_exhausted' | 'no_questions' };
+
+export interface HomeworkInput {
+  classIds: string[];
+  taskDate: string;
+  dueTime: string;
+  skill: Skill;
+  evidenceType: EvidenceType;
+  title: string;
+  prompt: string;
+  promptMedia: PromptMedia[];
+  estMinutes: number;
+  minWords: number | null;
+  minAudioSeconds: number | null;
+  maxAttempts: number | null;
+  answerReveal: AnswerReveal;
+  releaseNow: boolean;
+  theme: string | null;
+  questions: Question[];
+}
+
+export type HomeworkPatch = Partial<Pick<HomeworkInput,
+  'title' | 'prompt' | 'promptMedia' | 'estMinutes' | 'dueTime' | 'minWords' | 'maxAttempts' | 'answerReveal' | 'questions'>>;
+
 export interface AdminRepo {
   // jobs
   listTenants(): Promise<TenantRow[]>;
@@ -195,6 +276,14 @@ export interface AdminRepo {
   deleteStudentData(studentId: string, actorId: string, filesDeleted: number): Promise<string | null>;
   /** Removes the login when it no longer belongs to any tenant. Returns true when removed. */
   deleteUserIfOrphan(userId: string): Promise<boolean>;
+
+  // web homework (FR-HW): called only after the route has authorised the caller
+  homeworkForStaff(taskId: string): Promise<StaffHomework | null>;
+  homeworkResults(taskId: string): Promise<HomeworkResultRow[]>;
+  rescoreAttempts(updates: { attemptId: string; score: number; maxScore: number }[]): Promise<number>;
+  studentQuiz(taskId: string, userId: string): Promise<StudentQuizContext | null>;
+  markQuizStarted(taskId: string, userId: string): Promise<void>;
+  recordAttempt(input: { taskId: string; userId: string; answers: Answers; score: number; maxScore: number }): Promise<RecordAttemptResult>;
 }
 
 // ----------------------------------------------------------------------------- caller-scoped repository (RLS)
@@ -234,6 +323,12 @@ export interface UserRepo {
   unlinkChat(id: string): Promise<void>;
   listDeliveries(tenantId: string, weekStart: string): Promise<DeliveryRow[]>;
   retryDelivery(id: string): Promise<number>;
+  /** Class-aware permission (TA scope), app.can_class. */
+  canClass(classId: string, perm: string): Promise<boolean>;
+  /** hw_create_homework: one task per class; permission checked per class in SQL. */
+  createHomework(input: HomeworkInput): Promise<{ classId: string; taskId: string; released: boolean }[]>;
+  /** hw_update_homework: needs challenge.write on the task's class. */
+  updateHomework(taskId: string, patch: HomeworkPatch): Promise<void>;
 }
 
 // ----------------------------------------------------------------------------- notification channels

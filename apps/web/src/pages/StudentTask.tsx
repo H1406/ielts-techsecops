@@ -5,6 +5,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
+import { QuizForm } from '../components/QuizForm.tsx';
 import { ErrorBox, Loading, Notice } from '../components/States.tsx';
 import { StatusChip } from '../components/StatusChip.tsx';
 import { getTaskDetail, saveDraft, selfMarkTask, setLateReason, submitWork, tenantSettings, uploadEvidence } from '../lib/api.ts';
@@ -51,9 +52,9 @@ function TaskView({ d, onChanged }: { d: TaskDetail; onChanged: () => void }) {
         </p>
       </header>
 
-      {task.prompt && <section className="card prompt"><h2>{t('task.prompt')}</h2><p className="prewrap">{task.prompt}</p>
-        {task.promptMedia.map((m) => m.type === 'image'
-          ? <img key={m.url} src={m.url} alt={t('task.promptImage')} className="prompt__img" />
+      {(task.prompt || task.promptMedia.length > 0) && <section className="card prompt"><h2>{t('task.prompt')}</h2><p className="prewrap" lang="en">{task.prompt}</p>
+        {task.promptMedia.map((m, i) => m.type === 'image'
+          ? <a key={m.url} href={m.url} target="_blank" rel="noreferrer noopener"><img src={m.url} alt={t('task.promptImageN', { n: i + 1 })} className="prompt__img" loading="lazy" /></a>
           : <p key={m.url}><a href={m.url} target="_blank" rel="noreferrer noopener">{m.url}</a></p>)}
       </section>}
 
@@ -62,17 +63,17 @@ function TaskView({ d, onChanged }: { d: TaskDetail; onChanged: () => void }) {
 
       {closed ? <p className="card muted">{status === 'graded' ? t('task.closedGraded') : t('task.closedExcused')}</p> : (
         <section className="card stack">
-          <h2>{d.versions.length ? t('task.resubmit') : t('task.yourWork')}</h2>
+          <h2>{task.evidenceType === 'auto_graded' ? t('quiz.title') : d.versions.length ? t('task.resubmit') : t('task.yourWork')}</h2>
           <p className="small">{t(`today.evidenceHint.${task.evidenceType}`)}</p>
           {task.evidenceType === 'text_or_photo' && <WritingForm d={d} onDone={after} onError={fail} />}
           {task.evidenceType === 'audio' && <AudioForm d={d} onDone={after} onError={fail} />}
           {canSelfMark(task.evidenceType) && <SelfMarkForm taskId={task.id} done={status === 'self_marked'} onDone={after} onError={fail} />}
-          {task.evidenceType === 'auto_graded' && <p className="muted">{t('task.rlLater')}</p>}
+          {task.evidenceType === 'auto_graded' && <QuizForm taskId={task.id} onDone={after} onError={fail} />}
         </section>
       )}
       {notice && <Notice kind={notice.kind} text={notice.text} />}
 
-      {d.versions.length > 0 && (
+      {d.versions.length > 0 && task.evidenceType !== 'auto_graded' && (
         <section className="card">
           <h2>{t('task.history')}</h2>
           <ol className="list">
