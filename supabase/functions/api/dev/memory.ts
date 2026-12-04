@@ -4,7 +4,8 @@
 import { normalizeLinkCode } from '../../_shared/domain/zalo.ts';
 import type { ChatKind, LinkTargetKind, OutboxKind } from '../../_shared/domain/zalo.ts';
 import type {
-  AdminRepo, Config, DeliveryRow, Deps, Log, OutboxItem, ReportCandidate, UserRepo, ZaloBot, ZaloChatRow,
+  AdminRepo, AlertCandidateRow, Config, DeliveryRow, Deps, EmailSender, Log, NotificationItem, OutboxItem, PushResult, PushSender,
+  PushSubscriptionRow, ReportCandidate, UserRepo, ZaloBot, ZaloChatRow,
 } from '../deps.ts';
 import { sha256Hex } from '../lib/crypto.ts';
 import { forbidden } from '../lib/errors.ts';
@@ -24,7 +25,24 @@ export interface MemTask { tenantId: string; classId: string; localDate: string;
 export interface MemUser { userId: string; perms: Record<string, string[]>; classScope?: string[] }
 export interface MemNotification { tenantId: string; studentId: string | null; kind: string; localDate: string; dedupeKey: string; recipientUser?: string }
 
+export interface MemAlert { tenantId: string; studentId: string; classId: string; kind: 'consecutive_missed' | 'low_completion'; weekStart: string; detail: Record<string, unknown>; digested: boolean }
+export interface MemQueued {
+  id: string; tenantId: string; recipientUser: string | null; studentId: string | null; kind: NotificationItem['kind'];
+  payload: Record<string, unknown>; dedupeKey: string; status: 'pending' | 'sent' | 'failed'; attempts: number;
+  scheduledFor: Date; lockedUntil: Date | null; channel: string | null; lastError: string | null;
+}
+
 export class MemoryStore {
+  alertRows: (AlertCandidateRow & { tenantId: string; weekStart: string })[] = [];
+  alerts: MemAlert[] = [];
+  queue: MemQueued[] = [];
+  emails = new Map<string, string>();            // userId → email
+  pushSubs = new Map<string, PushSubscriptionRow[]>(); // userId → subscriptions
+  files = new Set<string>();                     // storage paths in the submissions bucket
+  memberships: { userId: string; tenantId: string; role: string }[] = [];
+  deletedUsers: string[] = [];
+  deletionLog: { id: string; tenantId: string; studentId: string; actor: string; files: number }[] = [];
+  studentUsers = new Map<string, string>();      // studentId → userId
   tenants: MemTenant[] = [];
   classes: MemClass[] = [];
   students: MemStudent[] = [];
@@ -58,6 +76,17 @@ export class MemoryStore {
     };
     this.codes.push(c);
     return c;
+  }
+
+  /** Queue a personal notification (tests); dedupe like the SQL unique key. */
+  enqueue(n: Omit<MemQueued, 'id' | 'status' | 'attempts' | 'lockedUntil' | 'channel' | 'lastError' | 'scheduledFor'> & { scheduledFor?: Date }): boolean {
+    if (this.queue.some((q) => q.dedupeKey === n.dedupeKey)) return false;
+    this.queue.push({ ...n, id: this.id('notif'), status: 'pending', attempts: 0, lockedUntil: null, channel: null, lastError: null, scheduledFor: n.scheduledFor ?? this.now() });
+    return true;
+  }
+
+  staffWith(tenantId: string, perm: string): string[] {
+    return [...this.users.values()].filter((u) => u.perms[tenantId]?.includes(perm)).map((u) => u.userId);
   }
 
   activeChats(): MemChat[] {
@@ -277,6 +306,108 @@ export function memoryAdminRepo(s: MemoryStore): AdminRepo {
       }
       return addOutbox({ tenantId: i.tenantId, zaloChatId: i.zaloChatId, kind: i.kind, body: i.body, linkKind: null, guardianLinkId: null, reportDeliveryId: null, dedupeKey: i.dedupeKey });
     },
+
+    async alertCandidates(tenantId, weekStart, localDate) {
+      return s.alertRows.filter((r) => r.tenantId === tenantId && r.weekStart === weekStart && r.taskDate <= localDate)
+        .map(({ studentId, classId, taskDate, dueAt, status }) => ({ studentId, classId, taskDate, dueAt, status }));
+    },
+    async recordAlert(a) {
+      if (s.alerts.some((x) => x.studentId === a.studentId && x.kind === a.kind && x.weekStart === a.weekStart)) return false;
+      s.alerts.push({ ...a, digested: false });
+      return true;
+    },
+    async teacherDigest(tenantId, localDate) {
+      const open = s.alerts.filter((a) => a.tenantId === tenantId && !a.digested);
+      let n = 0;
+      if (open.length) {
+        for (const userId of s.staffWith(tenantId, 'alert.read')) {
+          const scope = [...s.users.values()].find((u) => u.userId === userId)?.classScope;
+          const mine = open.filter((a) => !scope || scope.includes(a.classId));
+          if (!mine.length) continue;
+          const items = mine.map((a) => ({ student: studentOf(a.studentId)?.fullName ?? '', class: s.classes.find((c) => c.id === a.classId)?.name ?? '', kind: a.kind }));
+          if (s.enqueue({ tenantId, recipientUser: userId, studentId: null, kind: 'teacher_digest', payload: { count: items.length, items }, dedupeKey: `teacher_digest:${userId}:${localDate}` })) n++;
+        }
+      }
+      for (const a of open) a.digested = true;
+      return n;
+    },
+    async reviewReminder(tenantId, weekStart) {
+      const pending = s.reports.filter((r) => r.tenantId === tenantId && r.weekStart === weekStart && r.status === 'draft').length;
+      if (!pending) return 0;
+      let n = 0;
+      for (const userId of s.staffWith(tenantId, 'report.review')) {
+        if (s.enqueue({ tenantId, recipientUser: userId, studentId: null, kind: 'report_review', payload: { count: pending, week_start: weekStart }, dedupeKey: `report_review:${userId}:${weekStart}` })) n++;
+      }
+      return n;
+    },
+
+    async claimNotifications(limit) {
+      const now = s.now();
+      const due = s.queue.filter((q) => q.status === 'pending' && q.scheduledFor <= now && (!q.lockedUntil || q.lockedUntil < now)).slice(0, limit);
+      return due.map((q): NotificationItem => {
+        q.lockedUntil = new Date(now.getTime() + 120_000);
+        const userId = q.recipientUser ?? (q.studentId ? s.studentUsers.get(q.studentId) ?? null : null);
+        const chat = q.studentId ? s.activeChats().find((c) => c.targetKind === 'student' && c.targetId === q.studentId && c.chatKind === 'private') : undefined;
+        return {
+          id: q.id, tenantId: q.tenantId, recipientUser: q.recipientUser, studentId: q.studentId, kind: q.kind, payload: q.payload, attempts: q.attempts,
+          settings: s.tenants.find((t) => t.id === q.tenantId)?.settings ?? {},
+          email: userId ? s.emails.get(userId) ?? null : null, push: userId ? s.pushSubs.get(userId) ?? [] : [], zaloChat: chat?.chatId ?? null,
+        };
+      });
+    },
+    async notificationResult(id, r) {
+      const q = s.queue.find((x) => x.id === id)!;
+      q.lockedUntil = null;
+      if (r.outcome === 'sent') { q.status = 'sent'; q.channel = r.channel; q.attempts++; }
+      else if (r.outcome === 'retry') { q.attempts++; q.scheduledFor = r.nextAt; q.lastError = r.error; }
+      else if (r.outcome === 'deferred') q.scheduledFor = r.nextAt;
+      else { q.status = 'failed'; q.attempts++; q.lastError = r.error; }
+    },
+    async pushSubscriptionGone(endpoint) {
+      for (const [k, v] of s.pushSubs) s.pushSubs.set(k, v.filter((x) => x.endpoint !== endpoint));
+    },
+
+    async getReport(id) {
+      const r = s.reports.find((x) => x.id === id);
+      return r ? { id: r.id, tenantId: r.tenantId, studentId: r.studentId, weekStart: r.weekStart, status: r.status } : null;
+    },
+    async approveReport(id) {
+      const r = s.reports.find((x) => x.id === id);
+      if (r && r.status !== 'sent') r.status = 'approved';
+    },
+
+    async getStudent(id) {
+      const st = studentOf(id);
+      return st ? { id: st.id, tenantId: st.tenantId, userId: s.studentUsers.get(st.id) ?? null } : null;
+    },
+    async listStudentFiles(tenantId, studentId) {
+      return [...s.files].filter((f) => f.startsWith(`${tenantId}/${studentId}/`));
+    },
+    async removeFiles(paths) {
+      let n = 0;
+      for (const p of paths) if (s.files.delete(p)) n++;
+      return n;
+    },
+    async deleteStudentData(studentId, actor, files) {
+      const st = studentOf(studentId);
+      if (!st) return null;
+      s.students = s.students.filter((x) => x.id !== studentId);
+      s.reports = s.reports.filter((x) => x.studentId !== studentId);
+      s.guardianLinks = s.guardianLinks.filter((x) => x.studentId !== studentId);
+      s.alerts = s.alerts.filter((x) => x.studentId !== studentId);
+      s.queue = s.queue.filter((x) => x.studentId !== studentId);
+      s.chats = s.chats.filter((c) => !(c.targetKind === 'student' && c.targetId === studentId));
+      const userId = s.studentUsers.get(studentId);
+      if (userId) s.memberships = s.memberships.filter((m) => !(m.userId === userId && m.tenantId === st.tenantId && m.role === 'student'));
+      const id = s.id('deletion');
+      s.deletionLog.push({ id, tenantId: st.tenantId, studentId, actor, files });
+      return id;
+    },
+    async deleteUserIfOrphan(userId) {
+      if (s.memberships.some((m) => m.userId === userId)) return false;
+      s.deletedUsers.push(userId);
+      return true;
+    },
   };
 }
 
@@ -376,12 +507,36 @@ export class FakeZaloBot implements ZaloBot {
   async deleteWebhook() { this.webhook = { url: null, secret: null }; return { url: null, updatedAt: Date.now() }; }
 }
 
-export interface MemoryDeps extends Deps { store: MemoryStore; fakeBot: FakeZaloBot; logs: { level: string; msg: string; fields?: Record<string, unknown> }[] }
+/** Fake web push: records sends; endpoints listed in `gone` answer 410. */
+export class FakePush implements PushSender {
+  sent: { endpoint: string; title: string; body: string; url: string }[] = [];
+  gone = new Set<string>();
+  failAll = false;
+  async send(sub: PushSubscriptionRow, p: { title: string; body: string; url: string }): Promise<PushResult> {
+    if (this.gone.has(sub.endpoint)) return { ok: false, gone: true, error: '410' };
+    if (this.failAll) return { ok: false, gone: false, error: '500' };
+    this.sent.push({ endpoint: sub.endpoint, title: p.title, body: p.body, url: p.url });
+    return { ok: true };
+  }
+}
 
-export function memoryDeps(opts: { now?: () => Date; config?: Partial<Config>; bot?: boolean; quiet?: boolean } = {}): MemoryDeps {
+export class FakeEmail implements EmailSender {
+  sent: { to: string; subject: string; text: string; html: string }[] = [];
+  fail = false;
+  async send(m: { to: string; subject: string; text: string; html: string }) {
+    if (this.fail) throw new Error('email 500');
+    this.sent.push(m);
+  }
+}
+
+export interface MemoryDeps extends Deps { store: MemoryStore; fakeBot: FakeZaloBot; fakePush: FakePush; fakeEmail: FakeEmail; logs: { level: string; msg: string; fields?: Record<string, unknown> }[] }
+
+export function memoryDeps(opts: { now?: () => Date; config?: Partial<Config>; bot?: boolean; push?: boolean; email?: boolean; quiet?: boolean } = {}): MemoryDeps {
   const now = opts.now ?? (() => new Date());
   const store = new MemoryStore(now);
   const fakeBot = new FakeZaloBot();
+  const fakePush = new FakePush();
+  const fakeEmail = new FakeEmail();
   const logs: MemoryDeps['logs'] = [];
   const log: Log = (level, msg, fields) => {
     logs.push({ level, msg, fields });
@@ -389,13 +544,15 @@ export function memoryDeps(opts: { now?: () => Date; config?: Partial<Config>; b
   };
   let counter = 0;
   return {
-    store, fakeBot, logs, log, now,
+    store, fakeBot, fakePush, fakeEmail, logs, log, now,
+    push: opts.push === false ? null : fakePush,
+    email: opts.email === false ? null : fakeEmail,
     admin: memoryAdminRepo(store),
     asUser: (authorization) => memoryUserRepo(store, authorization),
     bot: opts.bot === false ? null : fakeBot,
     config: {
       appBaseUrl: 'https://app.example.test', publicApiUrl: null, schedulerSecret: 'scheduler-secret', opsSecret: 'ops-secret',
-      zaloWebhookSecret: 'zalo-webhook-secret', zaloGroupsEnabled: true, ...opts.config,
+      zaloWebhookSecret: 'zalo-webhook-secret', zaloGroupsEnabled: true, vapidPublicKey: 'BDemoVapidPublicKey', ...opts.config,
     },
     // Deterministic but varied bytes so codes and tokens are unique in tests.
     randomBytes: (n) => Uint8Array.from({ length: n }, (_, i) => (i * 37 + ++counter * 101) % 248),
@@ -422,9 +579,10 @@ export async function seedDemo(d: MemoryDeps): Promise<void> {
     { id: DEMO.studentHoa, tenantId: T, classId: DEMO.class, fullName: 'Trần Hoa', birthYear: 1998, adultOptIn: false, enrolled: true, reminderPrefs: null },
   );
   s.guardianLinks.push({ id: DEMO.guardianLinkMinh, tenantId: T, studentId: DEMO.studentMinh, consentAt: null, consentRecord: null, revoked: false });
-  const ownerPerms = ['tenant.manage', 'class.read', 'class.write', 'student.read', 'student.write', 'guardian.contact.read', 'guardian.write', 'report.review', 'report.send'];
+  const ownerPerms = ['tenant.manage', 'class.read', 'class.write', 'student.read', 'student.write', 'guardian.contact.read', 'guardian.write', 'report.review', 'report.send', 'alert.read', 'data.delete'];
   s.users.set('demo-owner', { userId: 'user-owner', perms: { [T]: ownerPerms } });
-  s.users.set('demo-assistant', { userId: 'user-ta', perms: { [T]: ['class.read', 'student.read'] }, classScope: [DEMO.class] });
+  s.users.set('demo-assistant', { userId: 'user-ta', perms: { [T]: ['class.read', 'student.read', 'alert.read'] }, classScope: [DEMO.class] });
+  s.memberships.push({ userId: 'user-owner', tenantId: T, role: 'owner' }, { userId: 'user-ta', tenantId: T, role: 'assistant' });
   await s.addCode('guardian', DEMO.guardianLinkMinh, T, 'GUARD-22222');
   await s.addCode('student', DEMO.studentMinh, T, 'STUDY-22222');
   await s.addCode('class_group', DEMO.class, T, 'GRPAA-22222');

@@ -1,6 +1,7 @@
-import { homeFor, ROLE_PERMISSIONS } from '@domain/mod.ts';
+import { can, homeFor, ROLE_PERMISSIONS, type Permission } from '@domain/mod.ts';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { setActiveTenant } from './api.ts';
 import { isDemo, supabase } from './supabase.ts';
 import type { TenantContext } from './types.ts';
 
@@ -64,6 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthState>(() => {
     const ctxs = isDemo ? (demoRole ? [demoContext(demoRole)] : []) : contexts;
     const context = ctxs[0] ?? null;
+    // Set synchronously so child pages' first queries already know their tenant.
+    if (!isDemo) setActiveTenant(context ? { id: context.tenantId, settings: context.settings } : null);
     return {
       loading,
       session,
@@ -107,4 +110,10 @@ export function useAuth(): AuthState {
 export function useIsAuthenticated(): boolean {
   const { session, contexts } = useAuth();
   return isDemo ? contexts.length > 0 : !!session;
+}
+
+/** FR-A02: UI asks "may I?" by permission, never by role name. RLS enforces the same rule server-side. */
+export function useCan(): (p: Permission) => boolean {
+  const { context } = useAuth();
+  return (p) => can(context?.permissions, p);
 }

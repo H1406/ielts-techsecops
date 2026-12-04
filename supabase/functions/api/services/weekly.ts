@@ -13,11 +13,15 @@ import type { Deps } from '../deps.ts';
 export interface SendReportsSummary { enqueued: number; skipped: number; groups: number; markedSent: number }
 
 /** BR-10 send step (Sunday 19:00): enqueue Zalo messages, then mark every sendable report as sent. */
-export async function sendWeeklyReports(deps: Deps, tenantId: string, s: TenantSettings, weekStart: string): Promise<SendReportsSummary> {
+export async function sendWeeklyReports(
+  deps: Deps, tenantId: string, s: TenantSettings, weekStart: string, opts: { onlyReportId?: string } = {},
+): Promise<SendReportsSummary> {
+  const only = opts.onlyReportId;
   const summary: SendReportsSummary = { enqueued: 0, skipped: 0, groups: 0, markedSent: 0 };
   const localYear = Number(zonedParts(deps.now(), s.timezone).date.slice(0, 4));
 
   for (const c of await deps.admin.reportCandidates(tenantId, weekStart)) {
+    if (only && c.reportId !== only) continue;
     const allowed = reportSendable(c.reportStatus, s.report.mode) && reportRecipientAllowed({
       recipient: c.recipient, studentBirthYear: c.birthYear, adultOptIn: c.adultOptIn,
       consentAt: c.consentAt, linkRevoked: c.linkRevoked, localYear,
@@ -35,11 +39,12 @@ export async function sendWeeklyReports(deps: Deps, tenantId: string, s: TenantS
   }
 
   const toMark = (await deps.admin.listWeekReports(tenantId, weekStart))
-    .filter((r) => r.status !== 'sent' && reportSendable(r.status, s.report.mode))
+    .filter((r) => (!only || r.id === only) && r.status !== 'sent' && reportSendable(r.status, s.report.mode))
     .map((r) => r.id);
   summary.markedSent = toMark.length ? await deps.admin.markReportsSent(toMark) : 0;
 
-  if (deps.config.zaloGroupsEnabled) {
+  // The class-group notice belongs to the Sunday batch, not to a single early send.
+  if (deps.config.zaloGroupsEnabled && !only) {
     for (const g of await deps.admin.reportGroups(tenantId, weekStart)) {
       const created = await deps.admin.enqueueMessage({
         tenantId, zaloChatId: g.zaloChatId, kind: 'reports_ready_group',

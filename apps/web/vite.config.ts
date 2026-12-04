@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   plugins: [
     react(),
-    // NFR-C02: installable PWA. Web push handlers are added in a later PR (custom service worker).
+    // NFR-C02: installable PWA. Web push handlers live in public/push-sw.js, imported into the generated worker.
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg'],
@@ -20,7 +20,7 @@ export default defineConfig({
         theme_color: '#1d4ed8',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
-      workbox: { navigateFallbackDenylist: [/^\/auth\//] },
+      workbox: { navigateFallbackDenylist: [/^\/auth\//], importScripts: ['push-sw.js'] },
     }),
   ],
   resolve: {

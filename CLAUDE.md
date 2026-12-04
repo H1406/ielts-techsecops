@@ -201,8 +201,10 @@ supabase/
       index.ts                ← Deno entry: wires Supabase repos + Zalo client from env
       app.ts                  ← createApp(deps): middleware, error shape, OpenAPI doc, Swagger UI
       deps.ts                 ← ports: AdminRepo (service role), UserRepo (caller JWT/RLS), ZaloBot
-      routes/                 ← health, guardian, invites, scheduler, zalo_webhook, zalo_links, ops
-      services/               ← scheduler tick, weekly reports + reminders enqueue, outbox dispatcher, bot commands
+      routes/                 ← health, guardian, invites, scheduler, zalo_webhook, zalo_links, teacher, ops
+      services/               ← scheduler tick, weekly reports + reminders enqueue, outbox dispatcher, bot commands,
+                                BR-11 alerts/digest, notification dispatcher, send-now + student deletion
+      notify/                 ← web push (RFC 8291/8292 on Web Crypto) and Resend email senders
       repo/supabase.ts        ← supabase-js implementations of the ports
       zalo/client.ts          ← Zalo Bot API client
       dev/                    ← in-memory ports + fake bot (tests) and `deno task api:dev` Swagger demo
@@ -221,7 +223,10 @@ Migrations: `0100` tenancy + permission matrix · `0200` classes/students/guardi
 `job_runs`, `freeze_week`) · `0500` RLS · `0600` storage buckets + policies · `0700` service-role job API
 (`job_claim`, `job_finish`, `job_release_tasks`, `job_freeze_week`) and `issue_guardian_token` · `0800` Zalo bot
 (`zalo_link_codes`, `zalo_chats`, `zalo_outbox`, `zalo_inbound_events`; staff RPCs `zalo_create_link_code`,
-`zalo_unlink_chat`, `zalo_retry_delivery`; service RPCs for redeem/consent/claim/result/enqueue).
+`zalo_unlink_chat`, `zalo_retry_delivery`; service RPCs for redeem/consent/claim/result/enqueue) · `0900` alert job API
+(`job_alert_candidates`, `job_record_alert`, `job_teacher_digest`, `job_review_reminder`), graded-notice batching trigger,
+notification dispatch (`notif_claim`, `notif_result`), `deletion_log` + `delete_student_data` (FR-K02, audit redaction) ·
+`1000` task-edit notices (FR-C07: trigger on `task_edits`, one per task × student × day).
 
 Guardian links have the form `https://<app>/r#<token>`: the token sits in the URL fragment so it never
 reaches server, CDN or proxy logs; the page POSTs it to `POST /api/guardian/report`.
@@ -272,13 +277,19 @@ are not updatable by any client role.
 | `release_tasks` | 00:00 daily | set `released_at` on today's tasks (daily mode) |
 | `remind_morning` | 07:00 | "today's tasks" reminder (BR-08 #1) |
 | `remind_evening` | 20:00 | only for unsubmitted tasks (BR-08 #2) |
-| `teacher_digest` | 07:00 | bundle BR-11 alerts (FR-G04) |
-| `detect_alerts` | 00:05 daily + Fri 00:00 | consecutive-missed + Thursday < 50% (BR-11) |
+| `teacher_digest` | 07:00 | bundle undigested BR-11 alerts into one notice per staff member, class scope respected (FR-G04) |
+| `detect_alerts` | 00:05 daily | consecutive-missed; low completion once the Thursday 23:59 mark has passed (BR-11) |
 | `freeze_week` | Sun 12:00 | mark `missed`, write `weekly_snapshots` (BR-05, BR-10) |
 | `draft_reports` | Sun 12:05 | create `weekly_reports` drafts (FR-H01) |
 | `review_reminder` | Sun 18:00 | review_first mode only |
 | `send_reports` | Sun 19:00 | mark sendable reports `sent` per mode, enqueue Zalo deliveries (BR-09) + group notice |
 | *(every tick)* Zalo dispatcher | every 5 min | send due `zalo_outbox` rows; quiet-hour deferral; retry 3× within 2 h (FR-H05) |
+| *(every tick)* notification dispatcher | every 5 min | graded / digest / review / report-failed notices: web push → Zalo (student's private chat) → email, whichever is configured and reachable; quiet-hour deferral; 3 retries |
+
+Personal notifications (`notifications` rows other than `reminder_*`, which are BR-08 counters for the Zalo outbox):
+graded notices are written by a trigger on `grades`, one per student per local day (later grades join the pending
+row; once it was sent they wait for the next morning), sent 15 min after the first grade so a grading session lands as
+one notice (FR-F04). Payloads never hold scores; the dispatcher refuses one that does (FR-G02).
 
 The scheduler runs every 5 min, computes which jobs are due per tenant from `tenants.settings`, and
 inserts into `job_runs` with `ON CONFLICT DO NOTHING` before doing work.
@@ -319,9 +330,26 @@ classes list/detail, student "Today", guardian report). Demo mode runs the web a
 Zalo PR: routed `api` function (Hono + OpenAPI + Swagger UI) replacing the three single-purpose functions;
 Zalo bot webhook, linking, consent, reminders (BR-08) and weekly report sending with retries/tracking (FR-H05).
 
-Next: web push/email channels (FR-G01), teacher UI for Zalo linking + delivery status, alerts + 07:00 digest (BR-11), report review screen
-and sending with retries (FR-H04/H05), challenge authoring UI with templates (FR-C), W/S submission UI with
-audio recording and photo upload (FR-D02/D03), grading queue (FR-F), CSV import (FR-B02), data export/delete (FR-K).
+Frontend PR: Google sign-in polish + invite acceptance (`/invite#token`, FR-A01/B03), class calendar
+(`/teacher/calendar`, student × day × task status, week/day views) and student calendar (`/calendar`), student task
+page (FR-D02 text with 10 s autosave or ≤ 5 compressed photos, FR-D03 in-browser recording/upload, D04, D05, D06),
+grading queue + 4-criteria form (FR-F01/F02), challenge authoring with templates / last week / copy to classes
+(FR-C01–C05, C07 via DB trigger), class create/edit/archive (B01), add students + CSV import (B02, `domain/csv.ts`),
+student profile with assessments/progress (J01/J02), private notes (B05), guardians + consent status, Zalo link codes,
+report review (FR-H04: note, hold, approve, approve all), tenant settings (NFR-M02) and export JSON/CSV (FR-K01).
+Every screen works in demo mode through the in-memory store in `apps/web/src/lib/demo.ts`.
+
+Server-side PR (same branch): BR-11 `detect_alerts` + 07:00 `teacher_digest` (FR-G04), BR-10 `review_reminder`,
+graded notices (FR-F04), notification dispatcher over web push / Zalo / email (FR-G01; each channel off until its secrets
+are set), `POST /api/reports/{id}/send` + delivery status and retry on the review screen (FR-H04/H05),
+`DELETE /api/students/{id}` removing Storage files, data, orphan guardians and login, redacting the audit trail and
+logging a 30-day backup expiry (FR-K02, SEC-06), `GET /api/push/public-key` + opt-in card and `public/push-sw.js`.
+
+Also: task-edit notices to enrolled students with a deep link to the task (FR-C07), and the dashboard alert list with
+tenant thresholds, missed days / done-of-assigned, a "new" (not yet digested) badge and a link to the student (FR-G04).
+
+Next: G05 templated message from an alert, file download in export (K01 lists paths only),
+gradedThisWeek / gradedSinceLastReport in drafted reports (FR-H02, BR-12).
 
 ## 9. Conventions
 
@@ -378,6 +406,9 @@ cd supabase/functions && deno task api:dev          # Swagger UI on in-memory da
 Environment (`apps/web/.env.local`): `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
 Edge Function secrets (`supabase secrets set`): `APP_BASE_URL`, `SCHEDULER_SECRET`, `OPS_SECRET`, `PUBLIC_API_URL`,
 `ZALO_BOT_TOKEN`, `ZALO_WEBHOOK_SECRET`, optional `ZALO_GROUPS_ENABLED` (default `true`), `ZALO_BOT_API_BASE`.
+Web push (optional): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`), `VAPID_SUBJECT`
+(`mailto:` contact). Email (optional): `RESEND_API_KEY`, `EMAIL_FROM` (sender on a domain verified in Resend).
+A channel without its secrets is simply skipped; the web app reads the push key from `GET /api/push/public-key`.
 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` are injected by Supabase.
 
 ## 12. Open questions (unresolved — do not lock scope on these)

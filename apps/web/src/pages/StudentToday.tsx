@@ -1,6 +1,8 @@
 import { canSelfMark, completionStats, isCompleted } from '@domain/mod.ts';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
+import { PushToggle } from '../components/PushToggle.tsx';
 import { ErrorBox, Loading } from '../components/States.tsx';
 import { StatusChip } from '../components/StatusChip.tsx';
 import { getStudentWeek, selfMarkTask } from '../lib/api.ts';
@@ -39,6 +41,7 @@ export default function StudentToday() {
       <TaskSection title={t('today.todayTasks')} tasks={todays} empty={t('today.noneToday')} onSelfMark={onSelfMark} />
       {overdue.length > 0 && <TaskSection title={t('today.overdue')} tasks={overdue} onSelfMark={onSelfMark} />}
       {upcoming.length > 0 && <TaskSection title={t('today.upcoming')} tasks={upcoming} muted />}
+      <PushToggle />
     </div>
   );
 }
@@ -59,7 +62,7 @@ function TaskSection({ title, tasks, empty, onSelfMark, muted }: {
               <span className="badge">{t(`skill.${task.skill}`)}</span>
               <StatusChip status={task.status} />
             </div>
-            <h3>{task.title}</h3>
+            <h3><Link to={`/task/${task.id}`} className="plain-link">{task.title}</Link></h3>
             <p className="muted small">
               {t('today.minutes', { count: task.estMinutes })} · {t('today.dueIn', { time: formatTime(task.dueAt) })}
             </p>
@@ -68,7 +71,7 @@ function TaskSection({ title, tasks, empty, onSelfMark, muted }: {
               // BR-04: the tick only exists on self-mark tasks; W/S/R/L need real evidence.
               canSelfMark(task.evidenceType)
                 ? <button className="btn btn--primary" onClick={() => void onSelfMark(task.id)}>{t('today.markDone')}</button>
-                : <button className="btn" disabled title={t(`today.evidenceHint.${task.evidenceType}`)}>{t('today.doTask')}</button>
+                : <Link className="btn" to={`/task/${task.id}`}>{t('today.doTask')}</Link>
             )}
           </article>
         );

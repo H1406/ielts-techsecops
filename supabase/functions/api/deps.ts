@@ -15,6 +15,8 @@ export interface Config {
   zaloWebhookSecret: string | null;
   /** Zalo Bot group chats are an internal preview on Zalo's side; this switch turns group features off. */
   zaloGroupsEnabled: boolean;
+  /** Web push (FR-G01): public half of the VAPID key pair, served to the web app. Null = push off. */
+  vapidPublicKey: string | null;
 }
 
 // ----------------------------------------------------------------------------- Zalo Bot API port
@@ -100,6 +102,37 @@ export type AcceptInviteResult =
   | { status: 'ok'; kind: string; tenantId: string }
   | { status: 'invalid' | 'consent_required' | 'already_used' | 'conflict' };
 
+export interface AlertCandidateRow {
+  studentId: string; classId: string; taskDate: string; dueAt: string;
+  status: 'not_started' | 'in_progress' | 'submitted' | 'late' | 'self_marked' | 'graded' | 'excused' | 'missed';
+}
+
+export interface PushSubscriptionRow { endpoint: string; keys: { p256dh: string; auth: string } }
+
+export interface NotificationItem {
+  id: string;
+  tenantId: string;
+  recipientUser: string | null;
+  studentId: string | null;
+  kind: 'graded' | 'teacher_digest' | 'report_review' | 'report_failed' | 'task_edited' | 'custom';
+  payload: Record<string, unknown>;
+  attempts: number;
+  settings: unknown;
+  email: string | null;
+  push: PushSubscriptionRow[];
+  /** Zalo chat id of the student's own private, linked chat (never a group). */
+  zaloChat: string | null;
+}
+
+export type NotificationOutcome =
+  | { outcome: 'sent'; channel: 'web_push' | 'zalo' | 'email' }
+  | { outcome: 'retry'; error: string; nextAt: Date }
+  | { outcome: 'deferred'; nextAt: Date }
+  | { outcome: 'failed'; error: string };
+
+export interface ReportRow { id: string; tenantId: string; studentId: string; weekStart: string; status: ReportCandidate['reportStatus'] }
+export interface StudentRow { id: string; tenantId: string; userId: string | null }
+
 export interface AdminRepo {
   // jobs
   listTenants(): Promise<TenantRow[]>;
@@ -139,6 +172,29 @@ export interface AdminRepo {
     /** Student reminders: canonical BR-08 notification row (shared 2/day cap across channels). */
     notification?: { studentId: string; kind: 'reminder_morning' | 'reminder_evening'; localDate: string; dedupeKey: string };
   }): Promise<boolean>;
+
+  // BR-11 alerts, FR-G04 digest, BR-10 review reminder
+  alertCandidates(tenantId: string, weekStart: string, localDate: string): Promise<AlertCandidateRow[]>;
+  recordAlert(input: { tenantId: string; studentId: string; classId: string; kind: 'consecutive_missed' | 'low_completion'; weekStart: string; detail: Record<string, unknown> }): Promise<boolean>;
+  teacherDigest(tenantId: string, localDate: string): Promise<number>;
+  reviewReminder(tenantId: string, weekStart: string, localDate: string): Promise<number>;
+
+  // notification dispatch (FR-F04, FR-G01, FR-G04, FR-H05)
+  claimNotifications(limit: number): Promise<NotificationItem[]>;
+  notificationResult(id: string, result: NotificationOutcome): Promise<void>;
+  pushSubscriptionGone(endpoint: string): Promise<void>;
+
+  // single report (FR-H04 "send one")
+  getReport(reportId: string): Promise<ReportRow | null>;
+  approveReport(reportId: string, reviewerId: string): Promise<void>;
+
+  // FR-K02 deletion
+  getStudent(studentId: string): Promise<StudentRow | null>;
+  listStudentFiles(tenantId: string, studentId: string): Promise<string[]>;
+  removeFiles(paths: string[]): Promise<number>;
+  deleteStudentData(studentId: string, actorId: string, filesDeleted: number): Promise<string | null>;
+  /** Removes the login when it no longer belongs to any tenant. Returns true when removed. */
+  deleteUserIfOrphan(userId: string): Promise<boolean>;
 }
 
 // ----------------------------------------------------------------------------- caller-scoped repository (RLS)
@@ -180,8 +236,22 @@ export interface UserRepo {
   retryDelivery(id: string): Promise<number>;
 }
 
+// ----------------------------------------------------------------------------- notification channels
+
+export type PushResult = { ok: true } | { ok: false; gone: boolean; error: string };
+export interface PushSender {
+  send(subscription: PushSubscriptionRow, payload: { title: string; body: string; url: string; tag: string }): Promise<PushResult>;
+}
+export interface EmailSender {
+  send(input: { to: string; subject: string; text: string; html: string }): Promise<void>;
+}
+
 export interface Deps {
   admin: AdminRepo;
+  /** Null when VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY are not configured. */
+  push: PushSender | null;
+  /** Null when RESEND_API_KEY / EMAIL_FROM are not configured. */
+  email: EmailSender | null;
   /** Repository acting as the caller (their JWT, RLS applies). */
   asUser(authorization: string | null): UserRepo;
   /** Null when ZALO_BOT_TOKEN is not configured. */

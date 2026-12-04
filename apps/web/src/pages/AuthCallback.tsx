@@ -11,7 +11,7 @@ export default function AuthCallback() {
 
   useEffect(() => {
     if (!supabase) { navigate('/', { replace: true }); return; }
-    if (failed) return;
+    if (failed) { navigate('/login?error=oauth', { replace: true }); return; }
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION')) navigate('/', { replace: true });
     });

@@ -63,7 +63,16 @@ npx supabase db push                      # applies supabase/migrations (tables,
 npx supabase functions deploy api --no-verify-jwt   # one routed function; Swagger UI at /functions/v1/api/docs
 npx supabase secrets set APP_BASE_URL=https://<your-domain> SCHEDULER_SECRET=$(openssl rand -hex 32) OPS_SECRET=$(openssl rand -hex 32)
 # Zalo bot secrets: see docs/setup-zalo-bot.md
+
+# Optional: web push notifications (graded work, teacher digest, review reminder)
+npx web-push generate-vapid-keys          # prints a public and a private key
+npx supabase secrets set VAPID_PUBLIC_KEY=<public> VAPID_PRIVATE_KEY=<private> VAPID_SUBJECT=mailto:<your-email>
+
+# Optional: email fallback through Resend (https://resend.com, verify your sending domain first)
+npx supabase secrets set RESEND_API_KEY=<key> EMAIL_FROM='IELTS <no-reply@your-domain>'
 ```
+
+Each notification channel stays off until its secrets are set; the scheduler skips channels that are not configured.
 
 Do **not** run `supabase/seed.sql` against production (it is demo data for local dev).
 
