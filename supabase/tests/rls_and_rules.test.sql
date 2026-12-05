@@ -47,9 +47,10 @@ insert into public.enrollments (tenant_id, class_id, student_id, joined_on) valu
   ('10000000-0000-0000-0000-00000000000b', '30000000-0000-0000-0000-0000000000b1', '40000000-0000-0000-0000-0000000000b9', '2026-01-01');
 
 insert into public.guardians (id, tenant_id, full_name, email) values
-  ('50000000-0000-0000-0000-0000000000c1', '10000000-0000-0000-0000-00000000000a', 'Bác Thành', 'parent@test');
-insert into public.guardian_links (tenant_id, student_id, guardian_id, consent_at) values
-  ('10000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-0000000000c1', '50000000-0000-0000-0000-0000000000c1', now());
+  ('50000000-0000-0000-0000-0000000000c1', '10000000-0000-0000-0000-00000000000a', 'Bác Thành', 'parent@test.local');
+insert into public.guardian_links (tenant_id, student_id, guardian_id, consent_at, consent_record) values
+  ('10000000-0000-0000-0000-00000000000a', '40000000-0000-0000-0000-0000000000c1', '50000000-0000-0000-0000-0000000000c1', now(),
+   jsonb_build_object('via', 'test', 'at', now()));
 
 -- Challenge in a future week (released now) so submissions are on time regardless of today's date.
 insert into public.challenges (id, tenant_id, class_id, week_start, theme, status, release_mode) values
