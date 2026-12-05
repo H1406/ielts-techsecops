@@ -104,7 +104,7 @@ do $$ declare v jsonb; t uuid := (select hw_ids.id from hw_ids where k = 'task')
     perform public.hw_record_attempt(t, '00000000-0000-0000-0000-0000000000f3', '{}', 0, 2);
     raise exception 'third attempt accepted';
   exception when raise_exception then
-    assert sqlerrm = 'attempts_exhausted', sqlerrm;
+    assert sqlerrm = 'homework.attempts_exhausted', sqlerrm;
   end;
   assert jsonb_array_length(public.hw_student_context(t, '00000000-0000-0000-0000-0000000000f3') -> 'attempts') = 2, 'two attempts kept';
   begin
