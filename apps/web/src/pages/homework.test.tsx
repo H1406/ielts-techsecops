@@ -25,7 +25,8 @@ function at(path: string, routes: { pattern: string; el: ReactNode }[], role: 'o
   );
 }
 
-const seeded = () => demoListHomework(currentWeek().weekStart).find((h) => h.classId === 'c1' && h.evidenceType === 'auto_graded')!;
+// By title: other tests in this file add homework to the same in-memory store.
+const seeded = () => demoListHomework(currentWeek().weekStart).find((h) => h.classId === 'c1' && h.title === 'Reading quiz: City buses')!;
 
 beforeEach(() => { localStorage.clear(); sessionStorage.clear(); });
 

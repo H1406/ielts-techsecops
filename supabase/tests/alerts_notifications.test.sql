@@ -84,10 +84,10 @@ end $$;
 
 -- FR-F04: grades of a day are batched into one notification without the score.
 do $$ declare v_n int; v_payload jsonb; begin
-  insert into public.grades (tenant_id, submission_id, overall, comment) values
-    ('10000000-0000-0000-0000-00000000000b', '80000000-0000-0000-0000-0000000000b1', 6.5, 'Good');
-  insert into public.grades (tenant_id, submission_id, overall) values
-    ('10000000-0000-0000-0000-00000000000b', '80000000-0000-0000-0000-0000000000b2', 7.0);
+  insert into public.grades (tenant_id, submission_id, criteria, overall, comment) values
+    ('10000000-0000-0000-0000-00000000000b', '80000000-0000-0000-0000-0000000000b1', '{"TA":6.5,"CC":6.5,"LR":6.5,"GRA":6.5}', 6.5, 'Good');
+  insert into public.grades (tenant_id, submission_id, criteria, overall) values
+    ('10000000-0000-0000-0000-00000000000b', '80000000-0000-0000-0000-0000000000b2', '{"FC":7,"LR":7,"GRA":7,"P":7}', 7.0);
   select count(*), max(payload::text)::jsonb into v_n, v_payload from public.notifications
    where kind = 'graded' and student_id = '40000000-0000-0000-0000-0000000000b1';
   assert v_n = 1, format('one graded notice per day, got %s', v_n);

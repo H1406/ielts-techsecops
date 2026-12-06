@@ -3,6 +3,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { addDays } from '../../_shared/domain/time.ts';
 import { renderReportVi, type ReportData } from '../../_shared/domain/report.ts';
+import { fromPgError } from '../../_shared/domain/errors.ts';
 import type {
   AcceptInviteResult, AdminRepo, DeliveryRow, GuardianReportResult, NotificationItem, OutboxItem, RedeemResult, ReportCandidate, UserRepo, ZaloChatRow,
 } from '../deps.ts';
@@ -10,12 +11,24 @@ import { ApiError, forbidden } from '../lib/errors.ts';
 
 const bytea = (hex: string) => `\\x${hex}`;
 
+/**
+ * Database error → API error (DB audit item 4). Catalogued business rules (app.raise_error) and generic
+ * client errors keep their stable code and 4xx status; anything else stays a 500 whose `cause` carries the
+ * SQLSTATE, constraint and detail for the log line (app.ts onError).
+ */
+// deno-lint-ignore no-explicit-any
+export function dbError(error: any, what: string): Error {
+  const m = fromPgError(error ?? {});
+  if (m.code === 'permission.denied') return forbidden();
+  if (m.status < 500) return new ApiError(m.status as 401 | 403 | 404 | 409 | 422, m.code, m.message);
+  return new Error(`${what}: ${error?.message ?? 'unknown database error'}`, {
+    cause: { pg_code: m.pgCode, constraint: m.constraint, details: error?.details, hint: error?.hint, mapped: m.code },
+  });
+}
+
 // deno-lint-ignore no-explicit-any
 function check<T>(r: { data: T; error: any }, what: string): T {
-  if (r.error) {
-    if (r.error.code === '42501') throw forbidden();
-    throw new Error(`${what}: ${r.error.message}`);
-  }
+  if (r.error) throw dbError(r.error, what);
   return r.data;
 }
 
@@ -23,8 +36,9 @@ export function supabaseAdminRepo(db: SupabaseClient): AdminRepo {
   const rpc = async <T>(fn: string, args: Record<string, unknown>) => check<T>(await db.rpc(fn, args) as never, fn);
 
   return {
+    // Only active tenants get scheduled work (suspended / closed tenants are skipped, DB audit item 1).
     async listTenants() {
-      return check(await db.from('tenants').select('id, settings'), 'tenants') ?? [];
+      return check(await db.rpc('job_tenants') as never, 'job_tenants') ?? [];
     },
     claimJob: (job, runKey) => rpc<boolean>('job_claim', { p_job: job, p_run_key: runKey }),
     async finishJob(job, runKey, ok, error) {
@@ -114,8 +128,10 @@ export function supabaseAdminRepo(db: SupabaseClient): AdminRepo {
         .upsert({ tenant_id: inv.tenant_id, user_id: userId, role_id: role.id, class_scoped: inv.kind === 'assistant' }, { onConflict: 'tenant_id,user_id,role_id' })
         .select('id').single(), 'membership') as { id: string } | null;
       if (!membership) throw new Error('membership not created');
-      if (inv.kind === 'assistant' && inv.class_ids?.length) {
-        await db.from('membership_class_scopes').upsert(inv.class_ids.map((class_id: string) => ({ membership_id: membership.id, class_id })));
+      if (inv.kind === 'assistant') {
+        // Class scope of the invitation lives in invitation_class_scopes (FK-checked; class_ids is deprecated).
+        const scopes = (check(await db.from('invitation_class_scopes').select('class_id').eq('invitation_id', inv.id), 'invitation scopes') ?? []) as { class_id: string }[];
+        if (scopes.length) await db.from('membership_class_scopes').upsert(scopes.map((x) => ({ membership_id: membership.id, class_id: x.class_id })));
       }
       return { status: 'ok', kind: inv.kind, tenantId: inv.tenant_id };
     },
@@ -333,11 +349,12 @@ export function supabaseAdminRepo(db: SupabaseClient): AdminRepo {
     async recordAttempt({ taskId, userId, answers, score, maxScore }) {
       const { data, error } = await db.rpc('hw_record_attempt', { p_task: taskId, p_user: userId, p_answers: answers, p_score: score, p_max_score: maxScore });
       if (error) {
-        if (error.message === 'attempts_exhausted') return { ok: false, reason: 'attempts_exhausted' };
-        if (error.message === 'no_questions') return { ok: false, reason: 'no_questions' };
-        if (error.message === 'closed') return { ok: false, reason: 'closed' };
-        if (error.code === '42501') return { ok: false, reason: 'not_available' };
-        throw new Error(`hw_record_attempt: ${error.message}`);
+        // Catalog codes raised by hw_record_attempt (20261205000200).
+        if (error.message === 'homework.attempts_exhausted') return { ok: false, reason: 'attempts_exhausted' };
+        if (error.message === 'homework.no_questions') return { ok: false, reason: 'no_questions' };
+        if (error.message === 'homework.closed') return { ok: false, reason: 'closed' };
+        if (error.message === 'homework.not_available' || error.code === '42501') return { ok: false, reason: 'not_available' };
+        throw dbError(error, 'hw_record_attempt');
       }
       return { ok: true, status: data.status, attemptNo: data.attemptNo, submittedAt: data.submittedAt };
     },
@@ -349,7 +366,7 @@ export function supabaseAdminRepo(db: SupabaseClient): AdminRepo {
 function homeworkError(error: any): never {
   if (error.code === '42501') throw forbidden();
   if (['23514', '22023', '22P02', '22007', '22008', '23502'].includes(error.code)) throw new ApiError(422, 'invalid_homework', error.message);
-  throw new Error(`homework: ${error.message}`);
+  throw dbError(error, 'homework');
 }
 
 export function supabaseUserRepo(url: string, anonKey: string, authorization: string | null): UserRepo {

@@ -152,7 +152,11 @@ do $$ declare v_delivery uuid; begin
   assert (select count(*) from public.zalo_chats where target_kind = 'class_group') = 1, 'TA sees class group in scope';
   assert (select count(*) from public.zalo_chats where target_kind = 'guardian') = 0, 'TA never sees guardian chats';
   assert (select count(*) from public.zalo_outbox) = 0, 'TA cannot read the outbox';
-  assert (select count(*) from public.zalo_link_codes) = 0, 'nobody reads link codes';
+  -- No policy and (since 20261205000800) no grant: reading link codes is refused outright.
+  begin
+    perform count(*) from public.zalo_link_codes;
+    raise exception 'FAIL: a client read zalo_link_codes';
+  exception when insufficient_privilege then null; end;
 end $$;
 reset role;
 do $$ declare v_delivery uuid; begin
