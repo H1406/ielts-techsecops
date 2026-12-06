@@ -71,13 +71,14 @@ Code asks "does this user have permission `X` in tenant `T` (for class `C`)?", n
 | `assistant` (Teaching assistant — "em Cốm", if human, Q3) | 0–1 | Only classes assigned to them (`membership_class_scopes`). **Cannot** see guardian contacts, **cannot** delete classes. |
 | `student` | 8–40 | Their own tasks, submissions, grades, progress. Never other students' names, scores, ranks or class averages (BR-06). |
 | `guardian` | 0–2 per student | The weekly report and summary of exactly the linked student, via tokenized link (FR-A03); optional account later. No detailed work, no self-reported reasons, no private teacher notes (FR-I03). |
+| `teacher` (R3) | Centre teacher | Like `owner` for students, guardians, homework, grading and reports, but **only for classes in their scope** (`roles.class_scoped`); no settings, export, deletion or audit. Not assigned in R1. |
 | `centre_manager` (R3) | — | Centre-wide aggregates per granted permissions. Defined in the catalogue, not assigned in R1. |
 | Operator (not a role) | dev team | Technical logs only; no submission content without a support request. |
 
-The permission catalogue and role → permission matrix live in **one** place:
-`supabase/migrations/*_core_tenancy.sql` (seeded rows) and are mirrored by
-`supabase/functions/_shared/domain/permissions.ts`. A unit test parses the migration and fails if the
-two diverge. FR-A02 requires **100% of matrix cells** to be tested and out-of-permission access to return **403**.
+The permission catalogue and role → permission matrix are seeded in `supabase/migrations/*_core_tenancy.sql`
+(+ the `teacher` role in `*_class_scoped_roles.sql`) and mirrored by `supabase/functions/_shared/domain/permissions.ts`.
+A unit test parses every role seed block and fails if the two diverge. Class scoping is a property of the role
+(`roles.class_scoped`, mirrored by `CLASS_SCOPED_ROLES`); `memberships.class_scoped` is copied from it by trigger. FR-A02 requires **100% of matrix cells** to be tested and out-of-permission access to return **403**.
 
 ## 5. Business rules (BR) — implement exactly, test exhaustively
 
@@ -253,7 +254,19 @@ notification dispatch (`notif_claim`, `notif_result`), `deletion_log` + `delete_
 `1000` task-edit notices (FR-C07: trigger on `task_edits`, one per task × student × day) · `1100` web homework (FR-HW:
 `task_questions` with staff-only RLS, quiz columns on `tasks` and `submission_versions`, staff RPCs `hw_create_homework`,
 `hw_update_homework`, `my_can_class`; service RPCs `hw_student_context`, `hw_record_attempt`, `hw_mark_started`, `hw_cutoff`;
-`task-media` bucket with tenant-folder check).
+`task-media` bucket with tenant-folder check) · `1200` FK `teacher_alerts (tenant_id, class_id) → classes` (needed for
+the dashboard's PostgREST embed `class:classes(name)`).
+
+DB audit hardening (`20261205000*`, each file's header explains the problem it fixes): `0100` error catalog
+(`public.error_catalog`, `app.raise_error`, named constraints) · `0200` `tenants.status` + student revocation (helpers
+require an active tenant and the caller's active membership; last owner removed ⇒ tenant suspended; `job_tenants()`) ·
+`0300` BR-02 state machine + BR-04 on `submissions` for every writer (clients may only excuse / un-excuse), gradable-work
+check · `0400` integrity: grade criteria + IELTS overall, consent before guardian delivery, snapshot ranges, audit of
+grades / assessments / notes / excusals, settings hard limits, contact formats · `0500` `roles.class_scoped`, `teacher`
+role, class-aware policies (work rows scoped by the task's class) · `0600` `security_invoker` views `v_staff_students`,
+`v_my_tasks`, `v_my_grades` · `0700` `submission_files`, `guardian_consent_events` (append-only),
+`invitation_class_scopes` · `0800` least-privilege grants derived from policies; default privileges grant nothing ·
+`0900` fix: `INSERT … RETURNING` on classes/students was refused by RLS (create class, add students).
 
 Guardian links have the form `https://<app>/r#<token>`: the token sits in the URL fragment so it never
 reaches server, CDN or proxy logs; the page POSTs it to `POST /api/guardian/report`.
@@ -288,10 +301,17 @@ enforced by trigger) · `report_deliveries` (per recipient/channel, attempts, op
 
 ### RLS model
 
-Helper functions (SECURITY DEFINER, `search_path` pinned) in schema `app`:
+Helper functions (SECURITY DEFINER, `search_path` pinned) in schema `app`. All of them require the tenant to be
+`active` and the caller's own membership to be `active`, so a revoke works on the next query:
 - `app.has_perm(tenant_id, perm)` — caller holds the permission in that tenant.
+- `app.has_perm_unscoped(tenant_id, perm)` — same, through a membership that is not class-scoped (owner).
 - `app.can_class(class_id, perm)` — has_perm **and**, if the membership is class-scoped, the class is in scope.
-- `app.my_student_ids()` — student records linked to `auth.uid()`.
+- `app.can_student(student_id, perm)` — reachable through a class in scope (or tenant-wide).
+- `app.my_student_ids()` / `app.student_ids_of(user)` — student records of a login with an active `student` membership.
+
+Grants: `anon` has no table access; `authenticated` gets exactly the commands its policies allow (column-level
+UPDATE on `tenants (name, settings)`, `submissions (status)`, `profiles`). Default privileges grant nothing, so a
+migration that creates a table must also GRANT what its policies need.
 
 Policy pattern: staff access via `has_perm`/`can_class`; students only see rows tied to their own
 `student_id` and tasks of classes they're enrolled in; guardians **have no direct table access** —
@@ -407,7 +427,12 @@ gradedThisWeek / gradedSinceLastReport in drafted reports (FR-H02, BR-12).
   screens (BR-06); never log tokens, phone numbers or email bodies; logs carry `tenant_id` + `request_id`.
 - **Migrations**: one concern per file, timestamped; additive changes; RLS enabled in the same migration that creates a table.
 - **Edge Functions**: validate input, return JSON `{ error: { code, message } }` with proper status (401/403/404/422);
-  use the service role only after checking authorisation explicitly.
+  use the service role only after checking authorisation explicitly. Database errors go through `dbError()` /
+  `domain/errors.ts fromPgError()`; every error response is logged once with `request_id`.
+- **SQL errors**: raise business errors with `app.raise_error('<area>.<rule>', jsonb_detail)` only; add the code to
+  `public.error_catalog` (new migration) **and** `domain/errors.ts` (`errors.test.ts` checks they match). Name every
+  CHECK constraint after its rule.
+- **New tables / views**: RLS on, explicit GRANTs, views `with (security_invoker = true)`.
 - **Commits/PRs**: reference requirement codes; keep PRs small; update this file when a rule changes.
 
 ## 10. Testing
@@ -419,6 +444,12 @@ gradedThisWeek / gradedSinceLastReport in drafted reports (FR-H02, BR-12).
 - Permission matrix: `permissions.test.ts` checks every role × permission cell against the migration seed.
 - Web homework: `quiz.test.ts` (validation, grading per kind, reveal), `api/homework.test.ts` (routes),
   `supabase/tests/homework.test.sql` (class scope, keys hidden from students, attempt cap, image tenant check).
+- DB hardening: `supabase/tests/db_hardening.test.sql` (revocation, tenant suspension, BR-02 transitions, grades,
+  consent, class scope, views, files, grants, INSERT … RETURNING) and `errors.test.ts` (catalog mirror + mapping).
+  On a machine without Postgres: `docker run --rm -v "$PWD":/repo:ro postgres:17 bash -c 'cp -r /repo /tmp/r && /tmp/r/scripts/test-db.sh'`.
+- Web tests run on a fixed clock (`apps/web/src/test-setup.ts`: Wednesday 10:00 tenant time) because demo data is
+  built around "today"; weekend behaviour has its own files in `src/pages/weekend/`, each setting the time in
+  `vi.hoisted` before the demo store loads. Never let a web test depend on the real date.
 - Required test cases per rule: boundary times (23:59 vs 00:00, Sunday 11:59 vs 12:00), quiet-hour edges,
   excused-only weeks (division by zero → rate `null`, shown as "—"), resubmission keeping on-time status,
   band validation (0, 9, 6.25 rejected), IELTS rounding (.25 → .5, .75 → next whole).

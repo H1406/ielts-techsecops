@@ -221,11 +221,13 @@ describe('weekly report review (FR-H04)', () => {
 describe('teacher alerts on the dashboard (BR-11, FR-G04)', () => {
   it('lists alerts with tenant thresholds, the facts behind them and a link to the student', async () => {
     at('/teacher', <TeacherDashboard />);
-    const item = (await screen.findByRole('link', { name: 'Đỗ Gia Huy' })).closest('li')!;
+    // Scope to the alerts card: the same student can also be listed under "not submitted yesterday".
+    const alerts = within((await screen.findByRole('heading', { name: 'Cảnh báo' })).closest('section')!);
+    const item = alerts.getByRole('link', { name: 'Đỗ Gia Huy' }).closest('li')!;
     expect(within(item).getByRole('link')).toHaveAttribute('href', '/teacher/students/c1-s3');
     expect(within(item).getByText(/Chưa nộp 2 ngày liên tiếp/)).toBeInTheDocument();
     expect(within(item).getByText(/^Ngày chưa xong: T2 /)).toBeInTheDocument();
-    const low = screen.getByRole('link', { name: 'Đặng Minh Khôi' }).closest('li')!;
+    const low = alerts.getByRole('link', { name: 'Đặng Minh Khôi' }).closest('li')!;
     expect(within(low).getByText(/Hoàn thành dưới 50% đến Thứ 5/)).toBeInTheDocument();
     expect(within(low).getByText('Đã xong 2/5 nhiệm vụ')).toBeInTheDocument();
     expect(within(low).getByText('Mới')).toBeInTheDocument();

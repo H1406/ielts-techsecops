@@ -45,9 +45,16 @@ export function createApp(deps: Deps) {
   }));
   app.use('/api/*', bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ error: { code: 'payload_too_large', message: 'Body over 1 MB' } }, 413) }));
 
+  // Every error response is logged once with the request id, so a client report ("Mã lỗi: <request_id>")
+  // leads straight to the log line. 4xx = warn (caller's mistake), 5xx = error with the database cause.
   app.onError((err, c) => {
-    if (err instanceof ApiError) return c.json({ error: { code: err.code, message: err.message } }, err.status);
-    deps.log('error', 'unhandled', { error: err instanceof Error ? err.message : String(err), request_id: c.get('requestId'), path: c.req.path });
+    const base = { request_id: c.get('requestId'), method: c.req.method, path: c.req.path };
+    if (err instanceof ApiError) {
+      deps.log(err.status >= 500 ? 'error' : 'warn', 'request_failed', { ...base, status: err.status, code: err.code });
+      return c.json({ error: { code: err.code, message: err.message } }, err.status);
+    }
+    const cause = err instanceof Error && err.cause && typeof err.cause === 'object' ? err.cause : undefined;
+    deps.log('error', 'unhandled', { ...base, status: 500, error: err instanceof Error ? err.message : String(err), ...(cause ? { cause } : {}) });
     return c.json({ error: { code: 'internal', message: 'Internal error' } }, 500);
   });
   app.notFound((c) => c.json({ error: { code: 'not_found', message: `No route ${c.req.method} ${c.req.path}` } }, 404));
