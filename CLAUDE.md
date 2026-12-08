@@ -269,6 +269,8 @@ role, class-aware policies (work rows scoped by the task's class) · `0600` `sec
 `v_my_tasks`, `v_my_grades` · `0700` `submission_files`, `guardian_consent_events` (append-only),
 `invitation_class_scopes` · `0800` least-privilege grants derived from policies; default privileges grant nothing ·
 `0900` fix: `INSERT … RETURNING` on classes/students was refused by RLS (create class, add students).
+Fixes found on staging (`20261208*`): `0100` `notif_claim` returned `auth.users.email` (varchar on Supabase) as
+`text` → 42804, the notification dispatcher never sent; the test stub now uses Supabase's column types.
 
 ### Environments
 
