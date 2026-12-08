@@ -20,7 +20,8 @@ export default defineConfig({
         theme_color: '#1d4ed8',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any maskable' }],
       },
-      workbox: { navigateFallbackDenylist: [/^\/auth\//], importScripts: ['push-sw.js'] },
+      // config.js is per-environment and must always come from the network, never from the precache.
+      workbox: { navigateFallbackDenylist: [/^\/auth\//], importScripts: ['push-sw.js'], globIgnores: ['**/config.js'] },
     }),
   ],
   resolve: {

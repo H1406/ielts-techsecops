@@ -239,7 +239,9 @@ apps/web/                     ← React + Vite PWA
   src/lib/                    ← supabase client, auth context, data access
   src/pages/                  ← route views
 scripts/test-db.sh            ← spins up a throwaway Postgres, applies migrations + RLS tests
+deploy/{web,api,migrate}/     ← container images for the lab staging cluster (see "Environments")
 .github/workflows/ci.yml      ← typecheck, lint, coverage gate, build, DB tests, deno check
+.github/workflows/images.yml  ← builds deploy/* images to GHCR; on main, points staging at the new tag
 ```
 
 Migrations: `0100` tenancy + permission matrix · `0200` classes/students/guardians/invites/audit ·
@@ -267,6 +269,23 @@ role, class-aware policies (work rows scoped by the task's class) · `0600` `sec
 `v_my_tasks`, `v_my_grades` · `0700` `submission_files`, `guardian_consent_events` (append-only),
 `invitation_class_scopes` · `0800` least-privilege grants derived from policies; default privileges grant nothing ·
 `0900` fix: `INSERT … RETURNING` on classes/students was refused by RLS (create class, add students).
+
+### Environments
+
+| Env | Runs on | Version | Data |
+|---|---|---|---|
+| prod | Supabase Cloud (Singapore) + Cloudflare Pages | release tag `v*`, manual approval | real |
+| staging | home-lab k3s cluster, namespace `staging` | every commit on `main` | demo seed only |
+| preview | home-lab k3s, namespace `pr-<n>` (planned) | PRs labelled `preview` | demo seed only |
+
+Staging self-hosts only the Supabase services the app uses (Postgres, GoTrue, PostgREST, Storage, edge-runtime
+running `api`; no Realtime, no Studio) behind an nginx gateway that maps `/auth/v1`, `/rest/v1`, `/storage/v1`,
+`/functions/v1` like Kong does in Supabase. Images: `deploy/web` (nginx; `/config.js` is written from
+`SUPABASE_URL` / `SUPABASE_ANON_KEY` at start, so one image serves every environment — `apps/web/src/lib/supabase.ts`
+reads it before the Vite env), `deploy/api` (the function bundled into an eszip, no network needed at start),
+`deploy/migrate` (Supabase CLI: `db push` + seed, run by ArgoCD before the apps). Manifests and image tags live in the
+private gitops repo `TruongGiang0610/teachsecops-gitops`, synced by ArgoCD; never commit image tags back to `main`.
+Never load a prod dump into staging or previews. Cluster architecture: the "Kien-truc-cluster-TeachSecOps" page.
 
 Guardian links have the form `https://<app>/r#<token>`: the token sits in the URL fragment so it never
 reaches server, CDN or proxy logs; the page POSTs it to `POST /api/guardian/report`.
