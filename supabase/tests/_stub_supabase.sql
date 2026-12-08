@@ -7,7 +7,8 @@ create role service_role nologin bypassrls;
 create schema auth;
 create table auth.users (
   id uuid primary key default gen_random_uuid(),
-  email text, phone text,
+  -- Same types as Supabase's auth.users: email is varchar(255) (a text-typed stub hid a type bug in notif_claim).
+  email varchar(255), phone text,
   raw_user_meta_data jsonb not null default '{}'::jsonb
 );
 create function auth.uid() returns uuid language sql stable as $$
