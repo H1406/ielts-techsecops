@@ -1,0 +1,3228 @@
+{
+  "generated_by": "supabase/mock/personalization/generate.mjs",
+  "seed": 20261209,
+  "tenant_id": "7e570000-0000-4000-8000-000000000001",
+  "weeks": {
+    "1": "2026-11-09",
+    "2": "2026-11-16",
+    "3": "2026-11-23",
+    "4": "2026-11-30",
+    "E": "2026-11-02"
+  },
+  "week_index": {
+    "1": 1,
+    "2": 2,
+    "3": 3,
+    "4": 4,
+    "E": 0
+  },
+  "model": {
+    "ability": "theta[tag, t] = 1.1 * (base_band - 5.5) + severity[tag] + growth(trajectory, tag, t) + idiosyncrasy[tag] (sd 0.15)",
+    "severity": {
+      "weak": -1.5,
+      "mild": -0.8,
+      "strong": 0.6
+    },
+    "item": "P(correct) = guess + (1 - guess - 0.02) * sigmoid(1.4 * (mean theta over item tags - b)), b = level offset (e -1, s 0, h +1) + kind offset + N(0, 0.25)",
+    "criterion_band": "round_half(base_band + 0.65 * severity + 0.6 * growth + N(0, 0.22)), clamped 3..9",
+    "true_mastery": "sigmoid(1.4 * theta): chance of answering a standard-difficulty single-tag item right, before guessing"
+  },
+  "students": [
+    {
+      "id": "9eb119f7-2e81-48de-8865-8224020f9384",
+      "key": "A1",
+      "name": "Nguyễn Hoàng Anh",
+      "class": "[MOCK] IELTS 5.0 → 6.0 (T2-T4-T6)",
+      "birth_year": 2009,
+      "base_band": 5,
+      "weak_tags": [
+        "l.numbers_spelling",
+        "l.distractor"
+      ],
+      "mild_weak_tags": [],
+      "strong_tags": [],
+      "weak_skills": [
+        "listening"
+      ],
+      "trajectory": "improving",
+      "engagement": "steady_high",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 23,
+          "late": 4,
+          "missed": 2
+        },
+        "late_or_missed_reasons": {
+          "busy_exam": 2,
+          "forgot": 2
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.204,
+          0.233,
+          0.264,
+          0.298,
+          0.335
+        ],
+        "r.detail": [
+          0.281,
+          0.316,
+          0.353,
+          0.393,
+          0.433
+        ],
+        "r.tfng": [
+          0.287,
+          0.323,
+          0.36,
+          0.4,
+          0.441
+        ],
+        "r.inference": [
+          0.234,
+          0.265,
+          0.299,
+          0.336,
+          0.374
+        ],
+        "r.vocab_in_context": [
+          0.35,
+          0.389,
+          0.43,
+          0.471,
+          0.513
+        ],
+        "l.numbers_spelling": [
+          0.032,
+          0.051,
+          0.08,
+          0.122,
+          0.183
+        ],
+        "l.detail": [
+          0.328,
+          0.366,
+          0.405,
+          0.447,
+          0.488
+        ],
+        "l.distractor": [
+          0.07,
+          0.108,
+          0.162,
+          0.238,
+          0.334
+        ],
+        "w.TA": [
+          0.277,
+          0.312,
+          0.349,
+          0.388,
+          0.429
+        ],
+        "w.CC": [
+          0.302,
+          0.339,
+          0.377,
+          0.418,
+          0.459
+        ],
+        "w.LR": [
+          0.296,
+          0.333,
+          0.371,
+          0.411,
+          0.452
+        ],
+        "w.GRA": [
+          0.388,
+          0.428,
+          0.47,
+          0.512,
+          0.554
+        ],
+        "s.FC": [
+          0.32,
+          0.358,
+          0.397,
+          0.438,
+          0.48
+        ],
+        "s.LR": [
+          0.317,
+          0.355,
+          0.394,
+          0.435,
+          0.477
+        ],
+        "s.GRA": [
+          0.379,
+          0.419,
+          0.46,
+          0.502,
+          0.544
+        ],
+        "s.P": [
+          0.348,
+          0.387,
+          0.428,
+          0.47,
+          0.511
+        ],
+        "g.tenses": [
+          0.37,
+          0.41,
+          0.451,
+          0.493,
+          0.534
+        ],
+        "g.articles": [
+          0.223,
+          0.254,
+          0.287,
+          0.323,
+          0.36
+        ],
+        "g.agreement": [
+          0.286,
+          0.321,
+          0.359,
+          0.398,
+          0.439
+        ],
+        "v.collocation": [
+          0.436,
+          0.478,
+          0.52,
+          0.561,
+          0.602
+        ],
+        "v.word_form": [
+          0.271,
+          0.305,
+          0.342,
+          0.381,
+          0.421
+        ]
+      }
+    },
+    {
+      "id": "d6f91099-e37c-4c86-8297-1c03ff7964ea",
+      "key": "A2",
+      "name": "Trần Minh Khang",
+      "class": "[MOCK] IELTS 5.0 → 6.0 (T2-T4-T6)",
+      "birth_year": 2008,
+      "base_band": 5,
+      "weak_tags": [
+        "g.tenses",
+        "w.GRA"
+      ],
+      "mild_weak_tags": [
+        "s.GRA"
+      ],
+      "strong_tags": [],
+      "weak_skills": [
+        "grammar",
+        "writing",
+        "speaking"
+      ],
+      "trajectory": "plateau",
+      "engagement": "steady_mid",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 21,
+          "late": 4,
+          "missed": 4
+        },
+        "late_or_missed_reasons": {
+          "too_hard": 2,
+          "forgot": 2,
+          "unclear": 1,
+          "network_device": 1
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.322,
+          0.328,
+          0.334,
+          0.341,
+          0.347
+        ],
+        "r.detail": [
+          0.27,
+          0.276,
+          0.282,
+          0.287,
+          0.293
+        ],
+        "r.tfng": [
+          0.323,
+          0.329,
+          0.335,
+          0.341,
+          0.348
+        ],
+        "r.inference": [
+          0.395,
+          0.401,
+          0.408,
+          0.415,
+          0.422
+        ],
+        "r.vocab_in_context": [
+          0.333,
+          0.34,
+          0.346,
+          0.352,
+          0.359
+        ],
+        "l.numbers_spelling": [
+          0.279,
+          0.285,
+          0.291,
+          0.296,
+          0.302
+        ],
+        "l.detail": [
+          0.348,
+          0.355,
+          0.361,
+          0.367,
+          0.374
+        ],
+        "l.distractor": [
+          0.294,
+          0.3,
+          0.306,
+          0.312,
+          0.318
+        ],
+        "w.TA": [
+          0.343,
+          0.35,
+          0.356,
+          0.363,
+          0.369
+        ],
+        "w.CC": [
+          0.337,
+          0.343,
+          0.35,
+          0.356,
+          0.363
+        ],
+        "w.LR": [
+          0.373,
+          0.379,
+          0.386,
+          0.392,
+          0.399
+        ],
+        "w.GRA": [
+          0.038,
+          0.039,
+          0.04,
+          0.041,
+          0.043
+        ],
+        "s.FC": [
+          0.301,
+          0.307,
+          0.313,
+          0.319,
+          0.325
+        ],
+        "s.LR": [
+          0.365,
+          0.371,
+          0.378,
+          0.385,
+          0.391
+        ],
+        "s.GRA": [
+          0.135,
+          0.139,
+          0.142,
+          0.145,
+          0.149
+        ],
+        "s.P": [
+          0.225,
+          0.229,
+          0.234,
+          0.239,
+          0.245
+        ],
+        "g.tenses": [
+          0.042,
+          0.044,
+          0.045,
+          0.046,
+          0.047
+        ],
+        "g.articles": [
+          0.282,
+          0.288,
+          0.294,
+          0.299,
+          0.305
+        ],
+        "g.agreement": [
+          0.272,
+          0.277,
+          0.283,
+          0.289,
+          0.294
+        ],
+        "v.collocation": [
+          0.376,
+          0.383,
+          0.389,
+          0.396,
+          0.403
+        ],
+        "v.word_form": [
+          0.351,
+          0.357,
+          0.364,
+          0.37,
+          0.377
+        ]
+      }
+    },
+    {
+      "id": "ebfca283-d9ea-4ecb-8e1d-637370b72baa",
+      "key": "A3",
+      "name": "Lê Thu Trang",
+      "class": "[MOCK] IELTS 5.0 → 6.0 (T2-T4-T6)",
+      "birth_year": 2009,
+      "base_band": 5.5,
+      "weak_tags": [
+        "r.tfng",
+        "r.inference"
+      ],
+      "mild_weak_tags": [],
+      "strong_tags": [],
+      "weak_skills": [
+        "reading"
+      ],
+      "trajectory": "improving",
+      "engagement": "steady_high",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 27,
+          "missed": 1,
+          "late": 1
+        },
+        "late_or_missed_reasons": {
+          "busy_exam": 1
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.408,
+          0.449,
+          0.491,
+          0.533,
+          0.574
+        ],
+        "r.detail": [
+          0.53,
+          0.571,
+          0.612,
+          0.651,
+          0.688
+        ],
+        "r.tfng": [
+          0.084,
+          0.128,
+          0.191,
+          0.276,
+          0.38
+        ],
+        "r.inference": [
+          0.132,
+          0.197,
+          0.283,
+          0.389,
+          0.506
+        ],
+        "r.vocab_in_context": [
+          0.592,
+          0.632,
+          0.67,
+          0.706,
+          0.74
+        ],
+        "l.numbers_spelling": [
+          0.519,
+          0.561,
+          0.602,
+          0.641,
+          0.679
+        ],
+        "l.detail": [
+          0.506,
+          0.548,
+          0.589,
+          0.629,
+          0.667
+        ],
+        "l.distractor": [
+          0.416,
+          0.457,
+          0.499,
+          0.541,
+          0.582
+        ],
+        "w.TA": [
+          0.452,
+          0.494,
+          0.536,
+          0.577,
+          0.618
+        ],
+        "w.CC": [
+          0.514,
+          0.556,
+          0.597,
+          0.636,
+          0.674
+        ],
+        "w.LR": [
+          0.53,
+          0.572,
+          0.612,
+          0.651,
+          0.688
+        ],
+        "w.GRA": [
+          0.466,
+          0.508,
+          0.55,
+          0.591,
+          0.631
+        ],
+        "s.FC": [
+          0.493,
+          0.535,
+          0.576,
+          0.617,
+          0.656
+        ],
+        "s.LR": [
+          0.421,
+          0.462,
+          0.504,
+          0.546,
+          0.587
+        ],
+        "s.GRA": [
+          0.459,
+          0.501,
+          0.543,
+          0.584,
+          0.625
+        ],
+        "s.P": [
+          0.496,
+          0.538,
+          0.58,
+          0.62,
+          0.659
+        ],
+        "g.tenses": [
+          0.505,
+          0.547,
+          0.588,
+          0.628,
+          0.666
+        ],
+        "g.articles": [
+          0.345,
+          0.383,
+          0.424,
+          0.465,
+          0.507
+        ],
+        "g.agreement": [
+          0.435,
+          0.477,
+          0.519,
+          0.561,
+          0.602
+        ],
+        "v.collocation": [
+          0.521,
+          0.562,
+          0.603,
+          0.643,
+          0.68
+        ],
+        "v.word_form": [
+          0.483,
+          0.525,
+          0.567,
+          0.607,
+          0.647
+        ]
+      }
+    },
+    {
+      "id": "39e74be1-537a-4123-8432-7148c1073785",
+      "key": "A4",
+      "name": "Phạm Đức Long",
+      "class": "[MOCK] IELTS 5.0 → 6.0 (T2-T4-T6)",
+      "birth_year": 2010,
+      "base_band": 4.5,
+      "weak_tags": [
+        "v.collocation",
+        "v.word_form",
+        "w.LR"
+      ],
+      "mild_weak_tags": [
+        "s.LR"
+      ],
+      "strong_tags": [],
+      "weak_skills": [
+        "vocabulary",
+        "writing",
+        "speaking"
+      ],
+      "trajectory": "declining",
+      "engagement": "fading",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 16,
+          "late": 4,
+          "missed": 9
+        },
+        "late_or_missed_reasons": {
+          "busy_exam": 3,
+          "too_hard": 3,
+          "forgot": 2,
+          "unclear": 1
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.179,
+          0.189,
+          0.2,
+          0.169,
+          0.141
+        ],
+        "r.detail": [
+          0.192,
+          0.203,
+          0.214,
+          0.181,
+          0.152
+        ],
+        "r.tfng": [
+          0.162,
+          0.172,
+          0.182,
+          0.153,
+          0.127
+        ],
+        "r.inference": [
+          0.229,
+          0.241,
+          0.254,
+          0.216,
+          0.183
+        ],
+        "r.vocab_in_context": [
+          0.166,
+          0.175,
+          0.186,
+          0.156,
+          0.13
+        ],
+        "l.numbers_spelling": [
+          0.154,
+          0.163,
+          0.173,
+          0.145,
+          0.121
+        ],
+        "l.detail": [
+          0.173,
+          0.183,
+          0.194,
+          0.163,
+          0.136
+        ],
+        "l.distractor": [
+          0.157,
+          0.167,
+          0.177,
+          0.148,
+          0.123
+        ],
+        "w.TA": [
+          0.157,
+          0.167,
+          0.177,
+          0.148,
+          0.124
+        ],
+        "w.CC": [
+          0.19,
+          0.2,
+          0.212,
+          0.179,
+          0.15
+        ],
+        "w.LR": [
+          0.032,
+          0.035,
+          0.037,
+          0.03,
+          0.025
+        ],
+        "w.GRA": [
+          0.193,
+          0.204,
+          0.215,
+          0.182,
+          0.153
+        ],
+        "s.FC": [
+          0.14,
+          0.148,
+          0.157,
+          0.131,
+          0.109
+        ],
+        "s.LR": [
+          0.064,
+          0.068,
+          0.073,
+          0.06,
+          0.049
+        ],
+        "s.GRA": [
+          0.13,
+          0.138,
+          0.146,
+          0.122,
+          0.101
+        ],
+        "s.P": [
+          0.194,
+          0.205,
+          0.217,
+          0.184,
+          0.154
+        ],
+        "g.tenses": [
+          0.217,
+          0.229,
+          0.242,
+          0.205,
+          0.173
+        ],
+        "g.articles": [
+          0.134,
+          0.143,
+          0.151,
+          0.126,
+          0.105
+        ],
+        "g.agreement": [
+          0.152,
+          0.161,
+          0.171,
+          0.143,
+          0.119
+        ],
+        "v.collocation": [
+          0.025,
+          0.027,
+          0.029,
+          0.024,
+          0.019
+        ],
+        "v.word_form": [
+          0.024,
+          0.026,
+          0.028,
+          0.023,
+          0.018
+        ]
+      }
+    },
+    {
+      "id": "b4bb4141-38cc-4e45-8ea3-bf25eb1d56d3",
+      "key": "A5",
+      "name": "Võ Ngọc Hân",
+      "class": "[MOCK] IELTS 5.0 → 6.0 (T2-T4-T6)",
+      "birth_year": 2009,
+      "base_band": 5,
+      "weak_tags": [],
+      "mild_weak_tags": [],
+      "strong_tags": [],
+      "weak_skills": [],
+      "trajectory": "plateau",
+      "engagement": "steady_high",
+      "flags": {
+        "control_no_weakness": true,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 28,
+          "late": 1
+        },
+        "late_or_missed_reasons": {
+          "busy_exam": 1
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.325,
+          0.331,
+          0.337,
+          0.343,
+          0.35
+        ],
+        "r.detail": [
+          0.403,
+          0.41,
+          0.417,
+          0.424,
+          0.43
+        ],
+        "r.tfng": [
+          0.245,
+          0.25,
+          0.256,
+          0.261,
+          0.266
+        ],
+        "r.inference": [
+          0.294,
+          0.3,
+          0.306,
+          0.312,
+          0.318
+        ],
+        "r.vocab_in_context": [
+          0.251,
+          0.256,
+          0.262,
+          0.267,
+          0.273
+        ],
+        "l.numbers_spelling": [
+          0.296,
+          0.301,
+          0.307,
+          0.313,
+          0.319
+        ],
+        "l.detail": [
+          0.35,
+          0.357,
+          0.363,
+          0.37,
+          0.376
+        ],
+        "l.distractor": [
+          0.271,
+          0.276,
+          0.282,
+          0.288,
+          0.294
+        ],
+        "w.TA": [
+          0.427,
+          0.434,
+          0.441,
+          0.448,
+          0.455
+        ],
+        "w.CC": [
+          0.269,
+          0.275,
+          0.28,
+          0.286,
+          0.292
+        ],
+        "w.LR": [
+          0.325,
+          0.332,
+          0.338,
+          0.344,
+          0.351
+        ],
+        "w.GRA": [
+          0.377,
+          0.383,
+          0.39,
+          0.397,
+          0.403
+        ],
+        "s.FC": [
+          0.251,
+          0.256,
+          0.262,
+          0.267,
+          0.273
+        ],
+        "s.LR": [
+          0.227,
+          0.232,
+          0.237,
+          0.242,
+          0.247
+        ],
+        "s.GRA": [
+          0.385,
+          0.392,
+          0.398,
+          0.405,
+          0.412
+        ],
+        "s.P": [
+          0.365,
+          0.371,
+          0.378,
+          0.384,
+          0.391
+        ],
+        "g.tenses": [
+          0.253,
+          0.258,
+          0.263,
+          0.269,
+          0.274
+        ],
+        "g.articles": [
+          0.298,
+          0.303,
+          0.309,
+          0.315,
+          0.321
+        ],
+        "g.agreement": [
+          0.353,
+          0.36,
+          0.366,
+          0.373,
+          0.379
+        ],
+        "v.collocation": [
+          0.338,
+          0.344,
+          0.35,
+          0.357,
+          0.363
+        ],
+        "v.word_form": [
+          0.331,
+          0.337,
+          0.344,
+          0.35,
+          0.356
+        ]
+      }
+    },
+    {
+      "id": "4f55968a-6c55-46c2-8403-108928513703",
+      "key": "A6",
+      "name": "Đặng Quốc Việt",
+      "class": "[MOCK] IELTS 5.0 → 6.0 (T2-T4-T6)",
+      "birth_year": 2008,
+      "base_band": 5,
+      "weak_tags": [
+        "s.P",
+        "s.FC"
+      ],
+      "mild_weak_tags": [],
+      "strong_tags": [],
+      "weak_skills": [
+        "speaking"
+      ],
+      "trajectory": "plateau",
+      "engagement": "steady_mid",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": "speaking"
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 22,
+          "missed": 5,
+          "late": 2
+        },
+        "late_or_missed_reasons": {
+          "other": 1,
+          "forgot": 2,
+          "too_hard": 3,
+          "unclear": 1
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.275,
+          0.281,
+          0.286,
+          0.292,
+          0.298
+        ],
+        "r.detail": [
+          0.3,
+          0.306,
+          0.312,
+          0.318,
+          0.324
+        ],
+        "r.tfng": [
+          0.34,
+          0.346,
+          0.352,
+          0.359,
+          0.365
+        ],
+        "r.inference": [
+          0.327,
+          0.333,
+          0.339,
+          0.345,
+          0.352
+        ],
+        "r.vocab_in_context": [
+          0.326,
+          0.332,
+          0.338,
+          0.345,
+          0.351
+        ],
+        "l.numbers_spelling": [
+          0.34,
+          0.346,
+          0.352,
+          0.359,
+          0.365
+        ],
+        "l.detail": [
+          0.334,
+          0.34,
+          0.347,
+          0.353,
+          0.359
+        ],
+        "l.distractor": [
+          0.29,
+          0.296,
+          0.301,
+          0.307,
+          0.313
+        ],
+        "w.TA": [
+          0.381,
+          0.387,
+          0.394,
+          0.401,
+          0.407
+        ],
+        "w.CC": [
+          0.352,
+          0.359,
+          0.365,
+          0.372,
+          0.378
+        ],
+        "w.LR": [
+          0.288,
+          0.294,
+          0.3,
+          0.306,
+          0.312
+        ],
+        "w.GRA": [
+          0.285,
+          0.291,
+          0.297,
+          0.303,
+          0.309
+        ],
+        "s.FC": [
+          0.047,
+          0.048,
+          0.05,
+          0.051,
+          0.052
+        ],
+        "s.LR": [
+          0.309,
+          0.315,
+          0.321,
+          0.327,
+          0.333
+        ],
+        "s.GRA": [
+          0.287,
+          0.293,
+          0.299,
+          0.305,
+          0.31
+        ],
+        "s.P": [
+          0.048,
+          0.049,
+          0.05,
+          0.052,
+          0.053
+        ],
+        "g.tenses": [
+          0.356,
+          0.363,
+          0.369,
+          0.376,
+          0.383
+        ],
+        "g.articles": [
+          0.242,
+          0.248,
+          0.253,
+          0.258,
+          0.263
+        ],
+        "g.agreement": [
+          0.295,
+          0.301,
+          0.307,
+          0.313,
+          0.319
+        ],
+        "v.collocation": [
+          0.329,
+          0.335,
+          0.341,
+          0.348,
+          0.354
+        ],
+        "v.word_form": [
+          0.396,
+          0.403,
+          0.41,
+          0.416,
+          0.423
+        ]
+      }
+    },
+    {
+      "id": "519697ca-b52d-4386-8ce6-8bb3d28ac85d",
+      "key": "B1",
+      "name": "Bùi Gia Bảo",
+      "class": "[MOCK] IELTS 5.5 → 6.5 (T3-T5)",
+      "birth_year": 2008,
+      "base_band": 5.5,
+      "weak_tags": [
+        "w.CC"
+      ],
+      "mild_weak_tags": [
+        "w.TA"
+      ],
+      "strong_tags": [],
+      "weak_skills": [
+        "writing"
+      ],
+      "trajectory": "improving",
+      "engagement": "steady_high",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 24,
+          "late": 3,
+          "missed": 2
+        },
+        "late_or_missed_reasons": {
+          "forgot": 1,
+          "busy_exam": 1
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.577,
+          0.617,
+          0.656,
+          0.693,
+          0.728
+        ],
+        "r.detail": [
+          0.453,
+          0.495,
+          0.537,
+          0.578,
+          0.619
+        ],
+        "r.tfng": [
+          0.479,
+          0.52,
+          0.562,
+          0.603,
+          0.642
+        ],
+        "r.inference": [
+          0.543,
+          0.585,
+          0.625,
+          0.663,
+          0.7
+        ],
+        "r.vocab_in_context": [
+          0.533,
+          0.575,
+          0.615,
+          0.654,
+          0.691
+        ],
+        "l.numbers_spelling": [
+          0.381,
+          0.422,
+          0.463,
+          0.505,
+          0.547
+        ],
+        "l.detail": [
+          0.552,
+          0.593,
+          0.633,
+          0.671,
+          0.707
+        ],
+        "l.distractor": [
+          0.489,
+          0.531,
+          0.573,
+          0.613,
+          0.652
+        ],
+        "w.TA": [
+          0.246,
+          0.344,
+          0.458,
+          0.576,
+          0.687
+        ],
+        "w.CC": [
+          0.121,
+          0.181,
+          0.262,
+          0.364,
+          0.479
+        ],
+        "w.LR": [
+          0.454,
+          0.496,
+          0.538,
+          0.579,
+          0.62
+        ],
+        "w.GRA": [
+          0.467,
+          0.509,
+          0.551,
+          0.592,
+          0.632
+        ],
+        "s.FC": [
+          0.527,
+          0.568,
+          0.609,
+          0.648,
+          0.686
+        ],
+        "s.LR": [
+          0.514,
+          0.555,
+          0.596,
+          0.636,
+          0.674
+        ],
+        "s.GRA": [
+          0.467,
+          0.509,
+          0.551,
+          0.592,
+          0.632
+        ],
+        "s.P": [
+          0.475,
+          0.517,
+          0.558,
+          0.599,
+          0.639
+        ],
+        "g.tenses": [
+          0.497,
+          0.539,
+          0.58,
+          0.621,
+          0.659
+        ],
+        "g.articles": [
+          0.482,
+          0.524,
+          0.566,
+          0.606,
+          0.646
+        ],
+        "g.agreement": [
+          0.41,
+          0.451,
+          0.493,
+          0.535,
+          0.576
+        ],
+        "v.collocation": [
+          0.48,
+          0.522,
+          0.564,
+          0.605,
+          0.644
+        ],
+        "v.word_form": [
+          0.475,
+          0.517,
+          0.559,
+          0.6,
+          0.639
+        ]
+      }
+    },
+    {
+      "id": "89f8bda6-d0e4-46f2-8a13-ca8ec6bbcc2c",
+      "key": "B2",
+      "name": "Hoàng Mai Phương",
+      "class": "[MOCK] IELTS 5.5 → 6.5 (T3-T5)",
+      "birth_year": 2007,
+      "base_band": 6,
+      "weak_tags": [
+        "l.distractor"
+      ],
+      "mild_weak_tags": [
+        "l.detail"
+      ],
+      "strong_tags": [],
+      "weak_skills": [
+        "listening"
+      ],
+      "trajectory": "plateau",
+      "engagement": "busy_late",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 11,
+          "late": 16,
+          "missed": 2
+        },
+        "late_or_missed_reasons": {
+          "forgot": 5,
+          "unclear": 1,
+          "busy_exam": 6,
+          "too_hard": 1,
+          "network_device": 1
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.678,
+          0.684,
+          0.69,
+          0.696,
+          0.702
+        ],
+        "r.detail": [
+          0.681,
+          0.688,
+          0.693,
+          0.699,
+          0.705
+        ],
+        "r.tfng": [
+          0.653,
+          0.66,
+          0.666,
+          0.672,
+          0.678
+        ],
+        "r.inference": [
+          0.615,
+          0.622,
+          0.629,
+          0.635,
+          0.642
+        ],
+        "r.vocab_in_context": [
+          0.74,
+          0.745,
+          0.75,
+          0.756,
+          0.761
+        ],
+        "l.numbers_spelling": [
+          0.729,
+          0.734,
+          0.74,
+          0.745,
+          0.75
+        ],
+        "l.detail": [
+          0.432,
+          0.439,
+          0.445,
+          0.452,
+          0.459
+        ],
+        "l.distractor": [
+          0.22,
+          0.225,
+          0.23,
+          0.235,
+          0.24
+        ],
+        "w.TA": [
+          0.636,
+          0.642,
+          0.649,
+          0.655,
+          0.661
+        ],
+        "w.CC": [
+          0.653,
+          0.659,
+          0.666,
+          0.672,
+          0.678
+        ],
+        "w.LR": [
+          0.676,
+          0.682,
+          0.688,
+          0.694,
+          0.7
+        ],
+        "w.GRA": [
+          0.709,
+          0.714,
+          0.72,
+          0.726,
+          0.731
+        ],
+        "s.FC": [
+          0.655,
+          0.661,
+          0.667,
+          0.674,
+          0.68
+        ],
+        "s.LR": [
+          0.757,
+          0.762,
+          0.767,
+          0.772,
+          0.777
+        ],
+        "s.GRA": [
+          0.753,
+          0.759,
+          0.764,
+          0.769,
+          0.774
+        ],
+        "s.P": [
+          0.675,
+          0.682,
+          0.688,
+          0.694,
+          0.7
+        ],
+        "g.tenses": [
+          0.723,
+          0.729,
+          0.734,
+          0.74,
+          0.745
+        ],
+        "g.articles": [
+          0.667,
+          0.673,
+          0.679,
+          0.685,
+          0.691
+        ],
+        "g.agreement": [
+          0.719,
+          0.725,
+          0.73,
+          0.736,
+          0.741
+        ],
+        "v.collocation": [
+          0.603,
+          0.61,
+          0.617,
+          0.623,
+          0.63
+        ],
+        "v.word_form": [
+          0.645,
+          0.651,
+          0.657,
+          0.664,
+          0.67
+        ]
+      }
+    },
+    {
+      "id": "192ce368-a985-4c63-8be5-22ed99f0986f",
+      "key": "B3",
+      "name": "Ngô Thanh Tùng",
+      "class": "[MOCK] IELTS 5.5 → 6.5 (T3-T5)",
+      "birth_year": 2008,
+      "base_band": 5.5,
+      "weak_tags": [
+        "g.articles",
+        "g.agreement"
+      ],
+      "mild_weak_tags": [
+        "w.GRA"
+      ],
+      "strong_tags": [],
+      "weak_skills": [
+        "grammar",
+        "writing"
+      ],
+      "trajectory": "declining",
+      "engagement": "fading",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 18,
+          "missed": 8,
+          "late": 3
+        },
+        "late_or_missed_reasons": {
+          "forgot": 4,
+          "busy_exam": 2,
+          "too_hard": 1,
+          "unclear": 1
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.512,
+          0.53,
+          0.547,
+          0.495,
+          0.442
+        ],
+        "r.detail": [
+          0.478,
+          0.496,
+          0.513,
+          0.461,
+          0.409
+        ],
+        "r.tfng": [
+          0.439,
+          0.457,
+          0.474,
+          0.422,
+          0.372
+        ],
+        "r.inference": [
+          0.544,
+          0.562,
+          0.579,
+          0.527,
+          0.474
+        ],
+        "r.vocab_in_context": [
+          0.491,
+          0.509,
+          0.526,
+          0.474,
+          0.422
+        ],
+        "l.numbers_spelling": [
+          0.524,
+          0.541,
+          0.559,
+          0.506,
+          0.454
+        ],
+        "l.detail": [
+          0.441,
+          0.458,
+          0.475,
+          0.424,
+          0.373
+        ],
+        "l.distractor": [
+          0.553,
+          0.57,
+          0.587,
+          0.536,
+          0.483
+        ],
+        "w.TA": [
+          0.472,
+          0.489,
+          0.507,
+          0.454,
+          0.403
+        ],
+        "w.CC": [
+          0.596,
+          0.613,
+          0.629,
+          0.579,
+          0.527
+        ],
+        "w.LR": [
+          0.479,
+          0.496,
+          0.514,
+          0.461,
+          0.41
+        ],
+        "w.GRA": [
+          0.299,
+          0.314,
+          0.329,
+          0.285,
+          0.244
+        ],
+        "s.FC": [
+          0.435,
+          0.452,
+          0.47,
+          0.418,
+          0.368
+        ],
+        "s.LR": [
+          0.508,
+          0.525,
+          0.542,
+          0.49,
+          0.438
+        ],
+        "s.GRA": [
+          0.55,
+          0.567,
+          0.584,
+          0.532,
+          0.48
+        ],
+        "s.P": [
+          0.462,
+          0.479,
+          0.497,
+          0.444,
+          0.393
+        ],
+        "g.tenses": [
+          0.449,
+          0.466,
+          0.484,
+          0.432,
+          0.381
+        ],
+        "g.articles": [
+          0.082,
+          0.087,
+          0.093,
+          0.077,
+          0.063
+        ],
+        "g.agreement": [
+          0.106,
+          0.112,
+          0.119,
+          0.099,
+          0.082
+        ],
+        "v.collocation": [
+          0.547,
+          0.564,
+          0.581,
+          0.529,
+          0.477
+        ],
+        "v.word_form": [
+          0.495,
+          0.513,
+          0.53,
+          0.478,
+          0.426
+        ]
+      }
+    },
+    {
+      "id": "9192732e-8fb2-4628-8cf5-c0d0bc426b5b",
+      "key": "B4",
+      "name": "Đỗ Khánh Linh",
+      "class": "[MOCK] IELTS 5.5 → 6.5 (T3-T5)",
+      "birth_year": 2007,
+      "base_band": 6,
+      "weak_tags": [],
+      "mild_weak_tags": [
+        "r.vocab_in_context"
+      ],
+      "strong_tags": [
+        "r.main_idea",
+        "l.detail",
+        "w.CC"
+      ],
+      "weak_skills": [
+        "reading"
+      ],
+      "trajectory": "improving",
+      "engagement": "steady_high",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 26,
+          "late": 3
+        },
+        "late_or_missed_reasons": {
+          "network_device": 1,
+          "busy_exam": 2
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.835,
+          0.857,
+          0.876,
+          0.893,
+          0.908
+        ],
+        "r.detail": [
+          0.717,
+          0.75,
+          0.78,
+          0.808,
+          0.833
+        ],
+        "r.tfng": [
+          0.63,
+          0.669,
+          0.705,
+          0.738,
+          0.77
+        ],
+        "r.inference": [
+          0.721,
+          0.753,
+          0.783,
+          0.81,
+          0.835
+        ],
+        "r.vocab_in_context": [
+          0.363,
+          0.478,
+          0.596,
+          0.703,
+          0.792
+        ],
+        "l.numbers_spelling": [
+          0.682,
+          0.717,
+          0.75,
+          0.78,
+          0.808
+        ],
+        "l.detail": [
+          0.836,
+          0.858,
+          0.877,
+          0.894,
+          0.909
+        ],
+        "l.distractor": [
+          0.635,
+          0.673,
+          0.709,
+          0.742,
+          0.773
+        ],
+        "w.TA": [
+          0.679,
+          0.715,
+          0.748,
+          0.778,
+          0.806
+        ],
+        "w.CC": [
+          0.854,
+          0.874,
+          0.891,
+          0.907,
+          0.92
+        ],
+        "w.LR": [
+          0.72,
+          0.753,
+          0.782,
+          0.81,
+          0.834
+        ],
+        "w.GRA": [
+          0.707,
+          0.74,
+          0.771,
+          0.799,
+          0.825
+        ],
+        "s.FC": [
+          0.685,
+          0.72,
+          0.753,
+          0.783,
+          0.81
+        ],
+        "s.LR": [
+          0.749,
+          0.779,
+          0.807,
+          0.831,
+          0.854
+        ],
+        "s.GRA": [
+          0.657,
+          0.694,
+          0.728,
+          0.76,
+          0.79
+        ],
+        "s.P": [
+          0.743,
+          0.774,
+          0.802,
+          0.827,
+          0.85
+        ],
+        "g.tenses": [
+          0.727,
+          0.759,
+          0.788,
+          0.815,
+          0.839
+        ],
+        "g.articles": [
+          0.771,
+          0.799,
+          0.825,
+          0.848,
+          0.868
+        ],
+        "g.agreement": [
+          0.752,
+          0.782,
+          0.809,
+          0.834,
+          0.856
+        ],
+        "v.collocation": [
+          0.616,
+          0.654,
+          0.691,
+          0.726,
+          0.758
+        ],
+        "v.word_form": [
+          0.714,
+          0.747,
+          0.778,
+          0.805,
+          0.83
+        ]
+      }
+    },
+    {
+      "id": "7e0d4ae9-3aee-4ab3-89ad-01a470d9b0f6",
+      "key": "B5",
+      "name": "Huỳnh Tấn Phát",
+      "class": "[MOCK] IELTS 5.5 → 6.5 (T3-T5)",
+      "birth_year": 2009,
+      "base_band": 5.5,
+      "weak_tags": [
+        "r.main_idea",
+        "r.detail"
+      ],
+      "mild_weak_tags": [],
+      "strong_tags": [],
+      "weak_skills": [
+        "reading"
+      ],
+      "trajectory": "late_bloomer",
+      "engagement": "warming",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 24,
+          "missed": 5
+        },
+        "late_or_missed_reasons": {
+          "network_device": 1,
+          "forgot": 1,
+          "busy_exam": 2
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.119,
+          0.119,
+          0.119,
+          0.225,
+          0.386
+        ],
+        "r.detail": [
+          0.103,
+          0.103,
+          0.103,
+          0.199,
+          0.349
+        ],
+        "r.tfng": [
+          0.56,
+          0.56,
+          0.56,
+          0.66,
+          0.747
+        ],
+        "r.inference": [
+          0.6,
+          0.6,
+          0.6,
+          0.695,
+          0.776
+        ],
+        "r.vocab_in_context": [
+          0.494,
+          0.494,
+          0.494,
+          0.597,
+          0.693
+        ],
+        "l.numbers_spelling": [
+          0.502,
+          0.502,
+          0.502,
+          0.605,
+          0.7
+        ],
+        "l.detail": [
+          0.501,
+          0.501,
+          0.501,
+          0.605,
+          0.7
+        ],
+        "l.distractor": [
+          0.505,
+          0.505,
+          0.505,
+          0.608,
+          0.703
+        ],
+        "w.TA": [
+          0.489,
+          0.489,
+          0.489,
+          0.593,
+          0.689
+        ],
+        "w.CC": [
+          0.493,
+          0.493,
+          0.493,
+          0.597,
+          0.693
+        ],
+        "w.LR": [
+          0.459,
+          0.459,
+          0.459,
+          0.563,
+          0.663
+        ],
+        "w.GRA": [
+          0.578,
+          0.578,
+          0.578,
+          0.676,
+          0.761
+        ],
+        "s.FC": [
+          0.518,
+          0.518,
+          0.518,
+          0.621,
+          0.713
+        ],
+        "s.LR": [
+          0.485,
+          0.485,
+          0.485,
+          0.589,
+          0.686
+        ],
+        "s.GRA": [
+          0.443,
+          0.443,
+          0.443,
+          0.547,
+          0.648
+        ],
+        "s.P": [
+          0.418,
+          0.418,
+          0.418,
+          0.522,
+          0.624
+        ],
+        "g.tenses": [
+          0.473,
+          0.473,
+          0.473,
+          0.577,
+          0.675
+        ],
+        "g.articles": [
+          0.437,
+          0.437,
+          0.437,
+          0.542,
+          0.643
+        ],
+        "g.agreement": [
+          0.451,
+          0.451,
+          0.451,
+          0.556,
+          0.655
+        ],
+        "v.collocation": [
+          0.531,
+          0.531,
+          0.531,
+          0.633,
+          0.724
+        ],
+        "v.word_form": [
+          0.476,
+          0.476,
+          0.476,
+          0.58,
+          0.677
+        ]
+      }
+    },
+    {
+      "id": "354d7dd5-13e5-4b19-8b05-03e7a7f9a921",
+      "key": "B6",
+      "name": "Phan Bảo Ngọc",
+      "class": "[MOCK] IELTS 5.5 → 6.5 (T3-T5)",
+      "birth_year": 2008,
+      "base_band": 5.5,
+      "weak_tags": [
+        "s.P"
+      ],
+      "mild_weak_tags": [],
+      "strong_tags": [],
+      "weak_skills": [
+        "speaking"
+      ],
+      "trajectory": "improving",
+      "engagement": "steady_high",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": true,
+        "joined_on": "2026-11-16",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 15,
+          "late": 2,
+          "missed": 1
+        },
+        "late_or_missed_reasons": {
+          "busy_exam": 1,
+          "other": 1
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.415,
+          0.456,
+          0.498,
+          0.54,
+          0.581
+        ],
+        "r.detail": [
+          0.543,
+          0.584,
+          0.624,
+          0.663,
+          0.699
+        ],
+        "r.tfng": [
+          0.496,
+          0.538,
+          0.579,
+          0.619,
+          0.658
+        ],
+        "r.inference": [
+          0.447,
+          0.489,
+          0.531,
+          0.572,
+          0.613
+        ],
+        "r.vocab_in_context": [
+          0.52,
+          0.561,
+          0.602,
+          0.642,
+          0.679
+        ],
+        "l.numbers_spelling": [
+          0.533,
+          0.574,
+          0.615,
+          0.654,
+          0.691
+        ],
+        "l.detail": [
+          0.527,
+          0.569,
+          0.609,
+          0.649,
+          0.686
+        ],
+        "l.distractor": [
+          0.445,
+          0.487,
+          0.529,
+          0.57,
+          0.611
+        ],
+        "w.TA": [
+          0.444,
+          0.486,
+          0.528,
+          0.57,
+          0.61
+        ],
+        "w.CC": [
+          0.512,
+          0.554,
+          0.595,
+          0.635,
+          0.673
+        ],
+        "w.LR": [
+          0.473,
+          0.515,
+          0.556,
+          0.597,
+          0.637
+        ],
+        "w.GRA": [
+          0.531,
+          0.573,
+          0.613,
+          0.652,
+          0.689
+        ],
+        "s.FC": [
+          0.497,
+          0.539,
+          0.581,
+          0.621,
+          0.659
+        ],
+        "s.LR": [
+          0.591,
+          0.631,
+          0.669,
+          0.705,
+          0.739
+        ],
+        "s.GRA": [
+          0.511,
+          0.553,
+          0.594,
+          0.634,
+          0.672
+        ],
+        "s.P": [
+          0.134,
+          0.199,
+          0.286,
+          0.392,
+          0.509
+        ],
+        "g.tenses": [
+          0.537,
+          0.578,
+          0.618,
+          0.657,
+          0.694
+        ],
+        "g.articles": [
+          0.439,
+          0.48,
+          0.522,
+          0.564,
+          0.605
+        ],
+        "g.agreement": [
+          0.521,
+          0.563,
+          0.604,
+          0.643,
+          0.681
+        ],
+        "v.collocation": [
+          0.528,
+          0.57,
+          0.61,
+          0.65,
+          0.687
+        ],
+        "v.word_form": [
+          0.624,
+          0.663,
+          0.699,
+          0.733,
+          0.765
+        ]
+      }
+    },
+    {
+      "id": "abefa27b-84d7-4d15-8954-4c30c8be9dc5",
+      "key": "C1",
+      "name": "Trịnh Hà My",
+      "class": "[MOCK] IELTS 6.0 → 7.0 (T7)",
+      "birth_year": 1998,
+      "base_band": 6.5,
+      "weak_tags": [],
+      "mild_weak_tags": [
+        "w.LR",
+        "v.collocation"
+      ],
+      "strong_tags": [],
+      "weak_skills": [
+        "writing",
+        "vocabulary"
+      ],
+      "trajectory": "plateau",
+      "engagement": "steady_high",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": "2026-11-23",
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 22,
+          "missed": 1,
+          "excused": 6
+        },
+        "late_or_missed_reasons": {}
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.861,
+          0.865,
+          0.868,
+          0.871,
+          0.874
+        ],
+        "r.detail": [
+          0.807,
+          0.811,
+          0.816,
+          0.82,
+          0.824
+        ],
+        "r.tfng": [
+          0.836,
+          0.84,
+          0.844,
+          0.847,
+          0.851
+        ],
+        "r.inference": [
+          0.8,
+          0.804,
+          0.808,
+          0.813,
+          0.817
+        ],
+        "r.vocab_in_context": [
+          0.819,
+          0.823,
+          0.827,
+          0.831,
+          0.835
+        ],
+        "l.numbers_spelling": [
+          0.844,
+          0.848,
+          0.851,
+          0.855,
+          0.858
+        ],
+        "l.detail": [
+          0.825,
+          0.829,
+          0.833,
+          0.836,
+          0.84
+        ],
+        "l.distractor": [
+          0.849,
+          0.853,
+          0.856,
+          0.86,
+          0.863
+        ],
+        "w.TA": [
+          0.799,
+          0.804,
+          0.808,
+          0.812,
+          0.817
+        ],
+        "w.CC": [
+          0.82,
+          0.824,
+          0.828,
+          0.832,
+          0.836
+        ],
+        "w.LR": [
+          0.651,
+          0.657,
+          0.663,
+          0.67,
+          0.676
+        ],
+        "w.GRA": [
+          0.839,
+          0.843,
+          0.846,
+          0.85,
+          0.853
+        ],
+        "s.FC": [
+          0.801,
+          0.806,
+          0.81,
+          0.814,
+          0.818
+        ],
+        "s.LR": [
+          0.859,
+          0.862,
+          0.865,
+          0.869,
+          0.872
+        ],
+        "s.GRA": [
+          0.845,
+          0.849,
+          0.853,
+          0.856,
+          0.86
+        ],
+        "s.P": [
+          0.844,
+          0.848,
+          0.851,
+          0.855,
+          0.858
+        ],
+        "g.tenses": [
+          0.84,
+          0.844,
+          0.848,
+          0.851,
+          0.855
+        ],
+        "g.articles": [
+          0.821,
+          0.825,
+          0.829,
+          0.833,
+          0.836
+        ],
+        "g.agreement": [
+          0.907,
+          0.909,
+          0.912,
+          0.914,
+          0.916
+        ],
+        "v.collocation": [
+          0.574,
+          0.581,
+          0.588,
+          0.595,
+          0.601
+        ],
+        "v.word_form": [
+          0.802,
+          0.806,
+          0.81,
+          0.815,
+          0.819
+        ]
+      }
+    },
+    {
+      "id": "61217c4a-6b71-4dd1-89b1-3d0578d70d70",
+      "key": "C2",
+      "name": "Lý Nhật Minh",
+      "class": "[MOCK] IELTS 6.0 → 7.0 (T7)",
+      "birth_year": 2007,
+      "base_band": 6,
+      "weak_tags": [
+        "s.FC"
+      ],
+      "mild_weak_tags": [
+        "s.P"
+      ],
+      "strong_tags": [],
+      "weak_skills": [
+        "speaking"
+      ],
+      "trajectory": "improving",
+      "engagement": "steady_mid",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 24,
+          "late": 5
+        },
+        "late_or_missed_reasons": {
+          "too_hard": 1,
+          "other": 1,
+          "busy_exam": 1
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.714,
+          0.747,
+          0.777,
+          0.805,
+          0.83
+        ],
+        "r.detail": [
+          0.674,
+          0.71,
+          0.743,
+          0.774,
+          0.802
+        ],
+        "r.tfng": [
+          0.702,
+          0.736,
+          0.767,
+          0.796,
+          0.822
+        ],
+        "r.inference": [
+          0.637,
+          0.675,
+          0.711,
+          0.744,
+          0.775
+        ],
+        "r.vocab_in_context": [
+          0.656,
+          0.693,
+          0.727,
+          0.759,
+          0.789
+        ],
+        "l.numbers_spelling": [
+          0.733,
+          0.764,
+          0.793,
+          0.82,
+          0.843
+        ],
+        "l.detail": [
+          0.705,
+          0.739,
+          0.77,
+          0.799,
+          0.824
+        ],
+        "l.distractor": [
+          0.654,
+          0.691,
+          0.726,
+          0.758,
+          0.788
+        ],
+        "w.TA": [
+          0.721,
+          0.754,
+          0.784,
+          0.811,
+          0.835
+        ],
+        "w.CC": [
+          0.686,
+          0.721,
+          0.753,
+          0.783,
+          0.811
+        ],
+        "w.LR": [
+          0.75,
+          0.78,
+          0.808,
+          0.832,
+          0.854
+        ],
+        "w.GRA": [
+          0.676,
+          0.711,
+          0.745,
+          0.775,
+          0.803
+        ],
+        "s.FC": [
+          0.204,
+          0.292,
+          0.399,
+          0.517,
+          0.632
+        ],
+        "s.LR": [
+          0.704,
+          0.738,
+          0.769,
+          0.798,
+          0.824
+        ],
+        "s.GRA": [
+          0.721,
+          0.753,
+          0.783,
+          0.81,
+          0.835
+        ],
+        "s.P": [
+          0.492,
+          0.609,
+          0.715,
+          0.801,
+          0.866
+        ],
+        "g.tenses": [
+          0.674,
+          0.71,
+          0.743,
+          0.774,
+          0.802
+        ],
+        "g.articles": [
+          0.705,
+          0.739,
+          0.77,
+          0.798,
+          0.824
+        ],
+        "g.agreement": [
+          0.677,
+          0.712,
+          0.746,
+          0.776,
+          0.804
+        ],
+        "v.collocation": [
+          0.654,
+          0.691,
+          0.726,
+          0.758,
+          0.787
+        ],
+        "v.word_form": [
+          0.623,
+          0.661,
+          0.698,
+          0.732,
+          0.764
+        ]
+      }
+    },
+    {
+      "id": "c3427405-5a72-4002-804b-ee5b5a5276b2",
+      "key": "C3",
+      "name": "Mai Xuân Thịnh",
+      "class": "[MOCK] IELTS 6.0 → 7.0 (T7)",
+      "birth_year": 2007,
+      "base_band": 6.5,
+      "weak_tags": [
+        "l.numbers_spelling"
+      ],
+      "mild_weak_tags": [],
+      "strong_tags": [],
+      "weak_skills": [
+        "listening"
+      ],
+      "trajectory": "plateau",
+      "engagement": "steady_high",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 22,
+          "late": 5,
+          "missed": 2
+        },
+        "late_or_missed_reasons": {
+          "forgot": 1,
+          "busy_exam": 2,
+          "too_hard": 3
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.874,
+          0.877,
+          0.88,
+          0.883,
+          0.885
+        ],
+        "r.detail": [
+          0.873,
+          0.876,
+          0.879,
+          0.882,
+          0.885
+        ],
+        "r.tfng": [
+          0.839,
+          0.843,
+          0.846,
+          0.85,
+          0.854
+        ],
+        "r.inference": [
+          0.785,
+          0.79,
+          0.794,
+          0.799,
+          0.803
+        ],
+        "r.vocab_in_context": [
+          0.852,
+          0.856,
+          0.859,
+          0.863,
+          0.866
+        ],
+        "l.numbers_spelling": [
+          0.301,
+          0.307,
+          0.313,
+          0.319,
+          0.325
+        ],
+        "l.detail": [
+          0.811,
+          0.815,
+          0.82,
+          0.824,
+          0.828
+        ],
+        "l.distractor": [
+          0.825,
+          0.829,
+          0.833,
+          0.837,
+          0.841
+        ],
+        "w.TA": [
+          0.873,
+          0.876,
+          0.879,
+          0.882,
+          0.885
+        ],
+        "w.CC": [
+          0.855,
+          0.859,
+          0.862,
+          0.865,
+          0.869
+        ],
+        "w.LR": [
+          0.886,
+          0.889,
+          0.892,
+          0.895,
+          0.897
+        ],
+        "w.GRA": [
+          0.84,
+          0.844,
+          0.848,
+          0.851,
+          0.855
+        ],
+        "s.FC": [
+          0.828,
+          0.832,
+          0.836,
+          0.84,
+          0.844
+        ],
+        "s.LR": [
+          0.794,
+          0.798,
+          0.803,
+          0.807,
+          0.811
+        ],
+        "s.GRA": [
+          0.804,
+          0.808,
+          0.813,
+          0.817,
+          0.821
+        ],
+        "s.P": [
+          0.845,
+          0.848,
+          0.852,
+          0.855,
+          0.859
+        ],
+        "g.tenses": [
+          0.871,
+          0.874,
+          0.877,
+          0.88,
+          0.883
+        ],
+        "g.articles": [
+          0.834,
+          0.837,
+          0.841,
+          0.845,
+          0.849
+        ],
+        "g.agreement": [
+          0.852,
+          0.856,
+          0.859,
+          0.862,
+          0.866
+        ],
+        "v.collocation": [
+          0.774,
+          0.779,
+          0.784,
+          0.788,
+          0.793
+        ],
+        "v.word_form": [
+          0.831,
+          0.835,
+          0.839,
+          0.842,
+          0.846
+        ]
+      }
+    },
+    {
+      "id": "e013698d-778c-496c-8517-1668a17de398",
+      "key": "C4",
+      "name": "Cao Thảo Vy",
+      "class": "[MOCK] IELTS 6.0 → 7.0 (T7)",
+      "birth_year": 2008,
+      "base_band": 6,
+      "weak_tags": [
+        "r.tfng",
+        "r.inference"
+      ],
+      "mild_weak_tags": [
+        "l.distractor"
+      ],
+      "strong_tags": [],
+      "weak_skills": [
+        "reading",
+        "listening"
+      ],
+      "trajectory": "declining",
+      "engagement": "fading",
+      "flags": {
+        "control_no_weakness": false,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": null,
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 15,
+          "late": 3,
+          "missed": 11
+        },
+        "late_or_missed_reasons": {
+          "busy_exam": 2,
+          "forgot": 4,
+          "too_hard": 1
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.686,
+          0.701,
+          0.716,
+          0.671,
+          0.623
+        ],
+        "r.detail": [
+          0.683,
+          0.698,
+          0.713,
+          0.668,
+          0.62
+        ],
+        "r.tfng": [
+          0.251,
+          0.264,
+          0.278,
+          0.238,
+          0.202
+        ],
+        "r.inference": [
+          0.206,
+          0.217,
+          0.229,
+          0.194,
+          0.164
+        ],
+        "r.vocab_in_context": [
+          0.703,
+          0.718,
+          0.732,
+          0.688,
+          0.642
+        ],
+        "l.numbers_spelling": [
+          0.718,
+          0.732,
+          0.746,
+          0.704,
+          0.658
+        ],
+        "l.detail": [
+          0.711,
+          0.725,
+          0.739,
+          0.696,
+          0.65
+        ],
+        "l.distractor": [
+          0.449,
+          0.467,
+          0.484,
+          0.432,
+          0.382
+        ],
+        "w.TA": [
+          0.679,
+          0.694,
+          0.708,
+          0.663,
+          0.615
+        ],
+        "w.CC": [
+          0.699,
+          0.713,
+          0.727,
+          0.684,
+          0.637
+        ],
+        "w.LR": [
+          0.724,
+          0.737,
+          0.751,
+          0.709,
+          0.664
+        ],
+        "w.GRA": [
+          0.715,
+          0.729,
+          0.743,
+          0.701,
+          0.655
+        ],
+        "s.FC": [
+          0.737,
+          0.751,
+          0.764,
+          0.724,
+          0.68
+        ],
+        "s.LR": [
+          0.663,
+          0.678,
+          0.693,
+          0.647,
+          0.598
+        ],
+        "s.GRA": [
+          0.72,
+          0.734,
+          0.747,
+          0.706,
+          0.66
+        ],
+        "s.P": [
+          0.684,
+          0.699,
+          0.713,
+          0.668,
+          0.62
+        ],
+        "g.tenses": [
+          0.699,
+          0.714,
+          0.728,
+          0.684,
+          0.637
+        ],
+        "g.articles": [
+          0.621,
+          0.638,
+          0.654,
+          0.605,
+          0.554
+        ],
+        "g.agreement": [
+          0.697,
+          0.711,
+          0.725,
+          0.682,
+          0.634
+        ],
+        "v.collocation": [
+          0.678,
+          0.694,
+          0.708,
+          0.663,
+          0.615
+        ],
+        "v.word_form": [
+          0.64,
+          0.656,
+          0.672,
+          0.624,
+          0.573
+        ]
+      }
+    },
+    {
+      "id": "2f32129f-53d9-4d41-802f-b2c7a6cc5e22",
+      "key": "C5",
+      "name": "Tạ Quang Huy",
+      "class": "[MOCK] IELTS 6.0 → 7.0 (T7)",
+      "birth_year": 2007,
+      "base_band": 6,
+      "weak_tags": [],
+      "mild_weak_tags": [],
+      "strong_tags": [],
+      "weak_skills": [],
+      "trajectory": "plateau",
+      "engagement": "steady_mid",
+      "flags": {
+        "control_no_weakness": true,
+        "cold_start_no_entrance_exam": false,
+        "joined_on": "2026-11-02",
+        "left_class_on": "2026-11-29",
+        "excused_week": null,
+        "avoids_skill": null
+      },
+      "observed": {
+        "outcome_counts": {
+          "ontime": 15,
+          "late": 4,
+          "missed": 4
+        },
+        "late_or_missed_reasons": {
+          "network_device": 1,
+          "forgot": 2,
+          "other": 1
+        }
+      },
+      "true_mastery_by_week": {
+        "r.main_idea": [
+          0.658,
+          0.665,
+          0.671,
+          0.677,
+          0.683
+        ],
+        "r.detail": [
+          0.631,
+          0.637,
+          0.644,
+          0.65,
+          0.656
+        ],
+        "r.tfng": [
+          0.644,
+          0.65,
+          0.657,
+          0.663,
+          0.669
+        ],
+        "r.inference": [
+          0.69,
+          0.695,
+          0.701,
+          0.707,
+          0.713
+        ],
+        "r.vocab_in_context": [
+          0.624,
+          0.631,
+          0.637,
+          0.644,
+          0.65
+        ],
+        "l.numbers_spelling": [
+          0.676,
+          0.682,
+          0.688,
+          0.694,
+          0.7
+        ],
+        "l.detail": [
+          0.659,
+          0.665,
+          0.671,
+          0.677,
+          0.683
+        ],
+        "l.distractor": [
+          0.728,
+          0.734,
+          0.739,
+          0.745,
+          0.75
+        ],
+        "w.TA": [
+          0.552,
+          0.559,
+          0.566,
+          0.573,
+          0.58
+        ],
+        "w.CC": [
+          0.614,
+          0.621,
+          0.627,
+          0.634,
+          0.64
+        ],
+        "w.LR": [
+          0.686,
+          0.692,
+          0.698,
+          0.704,
+          0.71
+        ],
+        "w.GRA": [
+          0.634,
+          0.64,
+          0.647,
+          0.653,
+          0.659
+        ],
+        "s.FC": [
+          0.605,
+          0.611,
+          0.618,
+          0.625,
+          0.631
+        ],
+        "s.LR": [
+          0.698,
+          0.704,
+          0.71,
+          0.716,
+          0.721
+        ],
+        "s.GRA": [
+          0.749,
+          0.754,
+          0.759,
+          0.764,
+          0.769
+        ],
+        "s.P": [
+          0.654,
+          0.66,
+          0.666,
+          0.673,
+          0.679
+        ],
+        "g.tenses": [
+          0.736,
+          0.742,
+          0.747,
+          0.752,
+          0.757
+        ],
+        "g.articles": [
+          0.641,
+          0.648,
+          0.654,
+          0.66,
+          0.666
+        ],
+        "g.agreement": [
+          0.732,
+          0.738,
+          0.743,
+          0.749,
+          0.754
+        ],
+        "v.collocation": [
+          0.741,
+          0.747,
+          0.752,
+          0.757,
+          0.762
+        ],
+        "v.word_form": [
+          0.672,
+          0.678,
+          0.684,
+          0.69,
+          0.696
+        ]
+      }
+    }
+  ]
+}

@@ -217,6 +217,8 @@ supabase/
   config.toml                 ← local Supabase config (auth providers, OTP expiry, redirect URLs)
   migrations/                 ← ordered SQL; never edit a migration that has been applied in prod
   seed.sql                    ← demo tenant/classes for local dev only
+  mock/personalization/       ← MOCK data for personalization evals (generator, seed/wipe SQL, ground truth,
+                                proposed `personalization` schema); dev project only, never prod
   tests/                      ← SQL tests for RLS (run by scripts/test-db.sh)
   functions/
     _shared/domain/           ← PURE business rules (no I/O). Shared with the web app via the `@domain` alias.
