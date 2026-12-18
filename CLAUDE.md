@@ -52,6 +52,7 @@ students who work *consistently* improve most (N9) — the system must store eno
 |---|---|
 | **R1** (now) | 1 teacher, 2–5 classes, 4–8 students/class, **max 40 students**. Accounts & permissions, classes/students/guardians, challenge authoring with templates, submissions (W text/photo, S audio, self-mark), automatic reminders, teacher alerts + 07:00 digest, automatic weekly guardian reports with review screen, basic W/S grading (4 IELTS criteria), assessments/baseline/progress, data export & deletion, audit log. |
 | **R1 addition (Dec 2026)** | **Web homework (FR-HW, §6 "HW")**, by product owner request: teachers assign homework from the web with online questions (multiple choice single/multi, True/False/Not given, Yes/No/Not given, gap fill) auto-graded on the server, and/or image uploads as evidence (Writing photos, Task 1 chart images in the prompt). This pulls the basic question types of FR-E02/E04/E05 into R1; uploaded R/L material (PDF/audio, FR-E01), matching/table types, timers and play limits stay R2. |
+| **R1 addition (Dec 2026)** | **Personalization impact analysis (PA, §6 "PA")**, by product owner request: a teacher-only before/after view of a class around the week personalization (difficulty levels) started, plus an optional DA agent (DeepSeek) that explains the figures. Pulls a teacher-only slice of FR-I04/I05 into R1. |
 | **R2** | Online R/L practice auto-graded from teacher-uploaded material (IELTS question types, FR-E), rich W/S feedback (inline annotation, voice feedback, comment bank), TA draft grading, student & guardian dashboards, engagement analytics (FR-I04/I05), CSV export, end-of-course PDF, streaks, offline drafts. |
 | **R3** | Multi-teacher centres: multi-tenant users with role/context switching (FR-A04), centre manager role, centre-wide aggregates. **Must not require a data-model rewrite** — this is why tenancy and permissions exist from R1. |
 
@@ -140,6 +141,20 @@ completion (BR-03) / on-time / average score; per-question correct rate with the
 only (BR-06). HW06 (M,R1) Writing homework accepts typed text or ≤ 5 photos of handwriting (FR-D02) and appears in the
 grading queue (FR-F01).
 
+**PA. Personalization impact analysis** *(R1 addition, product owner request Dec 2026; not yet in the SRS draft)* —
+PA01 (M,R1) `/teacher/analytics?class=`: splits a class's history at the first week in which one exercise was given in two
+or more levels (`personalization.task_variants`), or at a week the teacher picks; entrance-exam tasks are in neither
+period. Per student, own before vs own after (N8, BR-06): BR-03 completion and on-time rate, quiz score on the
+**standard level only** (comparable), quiz score on any level (shown with a "not comparable" caveat), W/S band, latest
+mock/real band. Class rows are **paired** over students with data in both periods: mean change, 95% t-interval,
+improved/unchanged/declined counts, verdict only with n ≥ 4 and a CI that excludes 0. Caveats: no control group
+(correlation, not causation, FR-I04), small sample, unbalanced periods, difficulty changed, cold-start and leavers. Weekly
+trend chart with a table view; results by level; students listed **by name, never ranked** (FR-I05). Needs
+`report.review` on the class (owner, in-scope R3 teacher; not the assistant). PA02 (S,R1) DA agent:
+`POST /api/analytics/personalization/ask` runs a tool loop (≤ 6 steps) on DeepSeek over a **pseudonymised** copy of the
+analysis (HS-01…, no ids, contacts or content; student names in the question are replaced too); codes in the answer are
+turned back into names for the teacher. Answer in Vietnamese, ≤ 300 words. Off until `DEEPSEEK_API_KEY` is set.
+
 **F. W/S grading** — F01 (M,R1) grading queue filtered by class/skill/day; next item in 1 tap; pending count on teacher home. F02 (M,R1) 4 IELTS criteria (W: TA/TR, CC, LR, GRA; S: FC, LR, GRA, P), 0–9 step 0.5, or comment-only (still → `graded`); overall auto-computed with IELTS rounding. F03 (S,R2) inline annotations, ≤ 2 min voice feedback, comment bank. F04 (M,R1) notify student when graded. F05 (C,R2) TA draft grades, teacher approves.
 
 **G. Reminders & alerts** — G01 (M,R1) reminders per BR-08 via Zalo (Q2 decided; web push/email later); ≥ 99% leave within ±5 min. G02 (M,R1) reminder names the task + deep link; **never contains scores**. G03 (M,R1) student toggles each reminder type; teacher sees who turned them off. G04 (M,R1) BR-11 alerts as one 07:00 digest + dashboard. G05 (S,R1) send a templated message to the student from an alert (≤ 2 actions).
@@ -180,7 +195,8 @@ Legal: comply with **Vietnam Personal Data Protection Law 91/2025/QH15** (in for
 **Decree 356/2025/NĐ-CP**. Practical consequences: record consent (who, when, what, channel) before
 processing guardian contact data or sending reports; data minimisation; export and deletion on request;
 audit trail; host data in a region with acceptable transfer terms (default Supabase region: Singapore
-`ap-southeast-1`), and document cross-border transfer in the privacy notice.
+`ap-southeast-1`), and document cross-border transfer in the privacy notice. The DA agent (PA02) sends pseudonymised
+class figures (no names, ids, contacts or content) to DeepSeek; list it in the privacy notice before turning it on.
 
 Security *(inferred SEC-*)*: SEC-03 consent before reports; SEC-06 deletion incl. files and backups;
 SEC-08 uploaded material visible only to students of assigned classes. Plus: RLS on every table,
@@ -223,14 +239,16 @@ supabase/
   functions/
     _shared/domain/           ← PURE business rules (no I/O). Shared with the web app via the `@domain` alias.
                                 (config, time, submission, completion, bands, reminders, alerts, challenge,
-                                 permissions, report, schedule, zalo, quiz — each with a *.test.ts)
+                                 permissions, report, schedule, zalo, quiz, personalization — each with a *.test.ts;
+                                 personalization_demo.ts = made-up demo history, never real data)
     api/                      ← THE Edge Function: Hono app, one route file per function
       index.ts                ← Deno entry: wires Supabase repos + Zalo client from env
       app.ts                  ← createApp(deps): middleware, error shape, OpenAPI doc, Swagger UI
       deps.ts                 ← ports: AdminRepo (service role), UserRepo (caller JWT/RLS), ZaloBot
-      routes/                 ← health, guardian, invites, scheduler, zalo_webhook, zalo_links, teacher, homework, ops
+      routes/                 ← health, guardian, invites, scheduler, zalo_webhook, zalo_links, teacher, homework, analytics, ops
+      agent/deepseek.ts       ← DeepSeek (OpenAI-compatible) chat client for the DA agent
       services/               ← scheduler tick, weekly reports + reminders enqueue, outbox dispatcher, bot commands,
-                                BR-11 alerts/digest, notification dispatcher, send-now + student deletion
+                                BR-11 alerts/digest, notification dispatcher, send-now + student deletion, da_agent (PA02)
       notify/                 ← web push (RFC 8291/8292 on Web Crypto) and Resend email senders
       repo/supabase.ts        ← supabase-js implementations of the ports
       zalo/client.ts          ← Zalo Bot API client
@@ -260,6 +278,9 @@ notification dispatch (`notif_claim`, `notif_result`), `deletion_log` + `delete_
 `hw_update_homework`, `my_can_class`; service RPCs `hw_student_context`, `hw_record_attempt`, `hw_mark_started`, `hw_cutoff`;
 `task-media` bucket with tenant-folder check) · `1200` FK `teacher_alerts (tenant_id, class_id) → classes` (needed for
 the dashboard's PostgREST embed `class:classes(name)`).
+PA (`20261218000100`): `pa_dataset(class, weeks)` — SECURITY DEFINER, needs `report.review` on the class, returns the
+`PaDataset` JSON (students, tasks with variant level / diagnostic flag, statuses, counted quiz score, W/S band,
+assessments; never content). Reads the proposed `personalization` schema only when it exists.
 
 DB audit hardening (`20261205000*`, each file's header explains the problem it fixes): `0100` error catalog
 (`public.error_catalog`, `app.raise_error`, named constraints) · `0200` `tenants.status` + student revocation (helpers
@@ -428,6 +449,12 @@ detail, edit + re-score, results, student quiz, attempts; Swagger tag "Homework"
 (list by day), `/teacher/homework/new` and `/:id/edit` (builder with preview), `/teacher/homework/:id` (results), the
 quiz on the student task page, demo data (a seeded reading quiz per class), and `docs/erd-dfd.md`.
 
+Personalization analysis PR: PA01/PA02 (§6 "PA"): `domain/personalization.ts` (+ demo data), migration
+`20261218000100`, `GET /api/analytics/personalization` and `POST …/ask` (Swagger tag "Analytics"), DeepSeek client and
+DA agent, page `/teacher/analytics` (links from the dashboard and class page). Checked against
+`supabase/mock/personalization`: it recovers the faders (completion drop), the late bloomer, the cold-start student and
+the leaver.
+
 Next: G05 templated message from an alert, file download in export (K01 lists paths only),
 gradedThisWeek / gradedSinceLastReport in drafted reports (FR-H02, BR-12).
 
@@ -465,6 +492,9 @@ gradedThisWeek / gradedSinceLastReport in drafted reports (FR-H02, BR-12).
 - `scripts/test-db.sh` — creates a throwaway Postgres cluster, stubs the Supabase `auth` schema,
   applies all migrations, and runs `supabase/tests/*.sql` (RLS isolation, BR constraints, report immutability).
 - Permission matrix: `permissions.test.ts` checks every role × permission cell against the migration seed.
+- Personalization analysis: `personalization.test.ts` (split, BR-03 per period, standard-level quiz, paired CI and
+  verdicts, caveats, pseudonymisation), `api/analytics.test.ts` (permission, agent loop, nothing identifying sent to the
+  model, DeepSeek client), `supabase/tests/personalization_analytics.test.sql`, `apps/web/src/pages/impact.test.tsx`.
 - Web homework: `quiz.test.ts` (validation, grading per kind, reveal), `api/homework.test.ts` (routes),
   `supabase/tests/homework.test.sql` (class scope, keys hidden from students, attempt cap, image tenant check).
 - DB hardening: `supabase/tests/db_hardening.test.sql` (revocation, tenant suspension, BR-02 transitions, grades,
@@ -501,6 +531,8 @@ Edge Function secrets (`supabase secrets set`): `APP_BASE_URL`, `SCHEDULER_SECRE
 `ZALO_BOT_TOKEN`, `ZALO_WEBHOOK_SECRET`, optional `ZALO_GROUPS_ENABLED` (default `true`), `ZALO_BOT_API_BASE`.
 Web push (optional): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (`npx web-push generate-vapid-keys`), `VAPID_SUBJECT`
 (`mailto:` contact). Email (optional): `RESEND_API_KEY`, `EMAIL_FROM` (sender on a domain verified in Resend).
+DA agent (optional): `DEEPSEEK_API_KEY`, `DEEPSEEK_MODEL` (default `deepseek-flash`), `DEEPSEEK_API_BASE`
+(default `https://api.deepseek.com`; any OpenAI-compatible endpoint). Without the key the analysis works and `/ask` is 503.
 A channel without its secrets is simply skipped; the web app reads the push key from `GET /api/push/public-key`.
 `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` are injected by Supabase.
 

@@ -4,6 +4,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { addDays } from '../../_shared/domain/time.ts';
 import { renderReportVi, type ReportData } from '../../_shared/domain/report.ts';
 import { fromPgError } from '../../_shared/domain/errors.ts';
+import type { PaDataset } from '../../_shared/domain/personalization.ts';
 import type {
   AcceptInviteResult, AdminRepo, DeliveryRow, GuardianReportResult, NotificationItem, OutboxItem, RedeemResult, ReportCandidate, UserRepo, ZaloChatRow,
 } from '../deps.ts';
@@ -425,5 +426,7 @@ export function supabaseUserRepo(url: string, anonKey: string, authorization: st
       const { error } = await db.rpc('hw_update_homework', { p_task: taskId, p: patch });
       if (error) homeworkError(error);
     },
+    // jsonb already in the PaDataset shape (see migration 20261218000100); numeric bands arrive as JSON numbers.
+    personalizationDataset: (classId) => rpc<PaDataset>('pa_dataset', { p_class: classId }),
   };
 }
