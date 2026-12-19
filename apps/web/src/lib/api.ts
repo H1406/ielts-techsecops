@@ -2,7 +2,7 @@
 // this file never filters by tenant for security, only for relevance. In demo mode (no Supabase env)
 // every call is served by the in-memory store in demo.ts.
 import {
-  addDays, completionStats, progressOf, resolveSettings, zonedToInstant,
+  addDays, analyzePersonalization, completionStats, demoPersonalizationDataset, type ImpactAnalysis, progressOf, resolveSettings, zonedToInstant,
   type AssessmentRow, type LateReason, type ReportData, type SubmissionStatus, type TenantSettings,
 } from '@domain/mod.ts';
 import { currentWeek } from './dates.ts';
@@ -779,4 +779,29 @@ export async function getStudentQuiz(id: string): Promise<StudentQuiz> {
 export async function submitQuiz(id: string, answers: Record<string, unknown>): Promise<QuizAttemptResult> {
   if (isDemo) return hwDemo.demoSubmitQuiz(id, answers as never);
   return callApi<QuizAttemptResult>(`api/homework/${id}/attempts`, 'POST', { answers });
+}
+
+// ================================================================== personalization impact analysis (teacher only)
+// Figures come from GET /api/analytics/personalization (pa_dataset + domain/personalization.ts). The DA agent
+// answers through POST /api/analytics/personalization/ask (DeepSeek, pseudonymised data only).
+
+export interface AgentAnswer { answer: string; model: string; steps: { tool: string; args: Record<string, unknown> }[]; usage: { promptTokens: number; completionTokens: number } }
+
+export async function getPersonalizationImpact(classId: string, start?: string | null): Promise<ImpactAnalysis> {
+  if (isDemo) return demoPersonalizationImpact(classId, start);
+  const q = new URLSearchParams({ classId, ...(start ? { start } : {}) });
+  return callApi<ImpactAnalysis>(`api/analytics/personalization?${q}`, 'GET');
+}
+
+export async function askPersonalizationAgent(classId: string, start: string | null, question: string): Promise<AgentAnswer> {
+  if (isDemo) throw Object.assign(new Error('demo'), { code: 'demo_mode', status: null });
+  return callApi<AgentAnswer>('api/analytics/personalization/ask', 'POST', { classId, ...(start ? { start } : {}), ...(question.trim() ? { question: question.trim() } : {}) });
+}
+
+/** Demo mode: a made-up 6-week history for the class's demo students (3 weeks standard, then 3 weeks with levels). */
+function demoPersonalizationImpact(classId: string, start?: string | null): ImpactAnalysis {
+  const D = demo.demoInternals;
+  const students = D.studentsOf(classId).map((s) => ({ id: s.id, name: s.fullName }));
+  const ds = demoPersonalizationDataset({ classId, className: D.className(classId), today: currentWeek().today, students });
+  return analyzePersonalization(ds, { startWeek: start ?? null });
 }

@@ -22,7 +22,8 @@
     "calendar": "Lịch",
     "grading": "Chấm bài",
     "reports": "Báo cáo",
-    "homework": "Bài tập"
+    "homework": "Bài tập",
+    "impact": "Phân tích cá nhân hoá"
   },
   "login": {
     "title": "Đăng nhập",
@@ -731,5 +732,105 @@
     "hard": "Nhiều học viên sai",
     "key": "Đáp án",
     "correctOf": "{{correct}}/{{total}} đúng ({{pct}}%)"
+  },
+  "impact": {
+    "title": "Hiệu quả cá nhân hoá",
+    "intro": "So sánh kết quả của từng học sinh trước và sau khi lớp bắt đầu làm bài theo mức độ (dễ hơn / chuẩn / khó hơn). Mỗi học sinh được so với chính mình, không so với bạn cùng lớp.",
+    "open": "Phân tích hiệu quả cá nhân hoá",
+    "class": "Lớp",
+    "startWeek": "Tuần bắt đầu cá nhân hoá",
+    "autoStart": "Tự xác định",
+    "noStart": "Lớp này chưa có bài nào giao theo nhiều mức độ. Chọn tuần bắt đầu nếu bạn đã cá nhân hoá theo cách khác.",
+    "startDetected": "Tự xác định: bắt đầu tuần {{date}} (lần đầu một bài có nhiều mức độ). Trước: {{before}} tuần, sau: {{after}} tuần.",
+    "startChosen": "Bạn chọn: bắt đầu tuần {{date}}. Trước: {{before}} tuần, sau: {{after}} tuần.",
+    "caveatsTitle": "Lưu ý khi đọc số liệu",
+    "caveat": {
+      "no_start": "Chưa có mốc bắt đầu, nên chưa có giai đoạn “sau”.",
+      "no_control_group": "Cả lớp đều được cá nhân hoá, không có nhóm đối chứng: đây là tương quan, không phải nhân quả (bài khác, chủ đề khác, gần kỳ thi… cũng ảnh hưởng).",
+      "small_sample": "Mẫu nhỏ: chỉ {{count}} học sinh có số liệu ở cả hai giai đoạn.",
+      "unbalanced_periods": "Hai giai đoạn dài ngắn khác nhau hoặc dưới 2 tuần: kết quả dễ dao động.",
+      "difficulty_changed": "Điểm bài trắc nghiệm ở mọi mức không so sánh được (bài dễ hơn cho điểm cao hơn); hãy xem dòng “điểm bản chuẩn”.",
+      "cold_start_students": "{{count}} học sinh vào lớp sau mốc bắt đầu nên không có số liệu “trước”.",
+      "students_left": "{{count}} học sinh đã rời lớp; số liệu cũ vẫn được giữ.",
+      "no_after_data": "Chưa có tuần nào sau mốc bắt đầu."
+    },
+    "compareTitle": "Trước và sau",
+    "compareHelp": "Thay đổi = trung bình (sau − trước) của từng học sinh có số liệu cả hai giai đoạn; khoảng tin cậy 95% trong ngoặc. “Tăng/giảm” chỉ khi cả khoảng nằm về một phía của 0.",
+    "metricCol": "Chỉ số",
+    "before": "Trước",
+    "after": "Sau",
+    "change": "Thay đổi",
+    "n": "Số HS",
+    "verdictCol": "Kết luận",
+    "ci": "KTC 95%: {{low}} … {{high}}",
+    "counts": "{{up}} tăng · {{same}} giữ · {{down}} giảm",
+    "metric": {
+      "completionPct": "Tỷ lệ hoàn thành",
+      "onTimePct": "Tỷ lệ đúng hạn",
+      "quizStdPct": "Điểm trắc nghiệm (bản chuẩn)",
+      "quizPct": "Điểm trắc nghiệm (mọi mức)",
+      "wsBand": "Band Viết/Nói",
+      "examBand": "Band bài kiểm tra"
+    },
+    "verdict": {
+      "improved": "Tăng",
+      "declined": "Giảm",
+      "no_clear_change": "Chưa rõ thay đổi",
+      "insufficient_data": "Chưa đủ dữ liệu"
+    },
+    "trendTitle": "Diễn biến theo tuần",
+    "trendAria": "Biểu đồ đường: tỷ lệ hoàn thành và điểm trắc nghiệm bản chuẩn theo tuần, đường nét đứt là mốc bắt đầu cá nhân hoá",
+    "legend": "Chú thích",
+    "startMarker": "Bắt đầu",
+    "showTable": "Xem bảng",
+    "showChart": "Xem biểu đồ",
+    "week": "Tuần",
+    "phase": "Giai đoạn",
+    "levelMix": "Mức (dễ/chuẩn/khó)",
+    "levelCounts": "{{e}} / {{s}} / {{h}}",
+    "levelsTitle": "Theo mức độ (giai đoạn sau)",
+    "levelsHelp": "Điểm trung bình giữa các mức không so sánh trực tiếp được; hãy xem tỷ lệ hoàn thành để biết mức nào giữ học sinh làm bài đều.",
+    "levelCol": "Mức",
+    "items": "Lượt giao",
+    "studentsCol": "Học sinh",
+    "meanScore": "Điểm TB",
+    "level": {
+      "easier": "Dễ hơn",
+      "standard": "Chuẩn",
+      "harder": "Khó hơn"
+    },
+    "studentsTitle": "Từng học sinh",
+    "studentsHelp": "Trước → sau (thay đổi). Xếp theo tên, không xếp hạng. Chỉ giáo viên xem được.",
+    "studentCol": "Học sinh",
+    "flag": {
+      "joined_after_start": "Vào lớp sau mốc",
+      "left_class": "Đã rời lớp",
+      "no_baseline": "Chưa có baseline",
+      "mostly_excused": "Phần lớn được miễn"
+    },
+    "agentTitle": "Trợ lý phân tích (AI)",
+    "agentPrivacy": "Chỉ gửi số liệu đã ẩn danh (HS-01, HS-02…) đến DeepSeek; không gửi tên, bài làm hay liên hệ. Tên trong câu hỏi cũng được ẩn. Câu trả lời là gợi ý, hãy đối chiếu với số liệu ở trên.",
+    "agentQuestion": "Câu hỏi của bạn",
+    "agentPlaceholder": "Ví dụ: Học sinh làm bản dễ hơn có làm bài đều hơn không?",
+    "agentAsk": "Hỏi trợ lý",
+    "agentBusy": "Đang phân tích…",
+    "agentMeta": "Mô hình {{model}} · {{steps}} lần tra số liệu",
+    "agentError": {
+      "demo_mode": "Chế độ demo không gọi trợ lý AI. Kết nối máy chủ và cấu hình khoá DeepSeek để dùng.",
+      "agent_not_configured": "Máy chủ chưa có khoá DeepSeek (DEEPSEEK_API_KEY). Thêm khoá vào secrets của Edge Function rồi thử lại.",
+      "agent_rate_limited": "DeepSeek đang bận hoặc hết hạn mức. Thử lại sau ít phút.",
+      "agent_auth_failed": "DeepSeek từ chối khoá API. Kiểm tra lại DEEPSEEK_API_KEY.",
+      "other": "Không gọi được trợ lý. Thử lại sau."
+    },
+    "ask": {
+      "overall": "Cá nhân hoá có giúp lớp tiến bộ không?",
+      "easier": "Học sinh làm bản dễ hơn có làm bài đều hơn không?",
+      "attention": "Học sinh nào cần chú ý tuần tới?"
+    },
+    "noPermission": "Chỉ giáo viên phụ trách báo cáo mới xem được phân tích này.",
+    "short": {
+      "completionPct": "Hoàn thành {{v}}%",
+      "quizStdPct": "Trắc nghiệm {{v}}%"
+    }
   }
 }

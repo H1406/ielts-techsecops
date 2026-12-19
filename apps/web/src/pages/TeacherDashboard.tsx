@@ -22,6 +22,7 @@ export default function TeacherDashboard() {
       <header>
         <h1>{t('teacher.title')}</h1>
         <p className="muted">{t('teacher.weekOf', { date: formatDate(data.weekStart) })}</p>
+        {can('report.review') && <Link to="/teacher/analytics" className="small">{t('impact.open')} →</Link>}
       </header>
 
       <section className="tiles" aria-label={t('teacher.classCompletion')}>

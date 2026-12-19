@@ -7,6 +7,7 @@ import { supabaseAdminRepo, supabaseUserRepo } from './repo/supabase.ts';
 import { createResendEmail } from './notify/email.ts';
 import { createWebPush } from './notify/push.ts';
 import { createZaloBotClient } from './zalo/client.ts';
+import { createDeepSeekClient } from './agent/deepseek.ts';
 
 const env = (k: string) => Deno.env.get(k)?.trim() || null;
 const url = env('SUPABASE_URL')!;
@@ -16,6 +17,7 @@ const vapidPublic = env('VAPID_PUBLIC_KEY');
 const vapidPrivate = env('VAPID_PRIVATE_KEY');
 const resendKey = env('RESEND_API_KEY');
 const emailFrom = env('EMAIL_FROM');
+const deepseekKey = env('DEEPSEEK_API_KEY');
 
 const deps: Deps = {
   admin: supabaseAdminRepo(createClient(url, env('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })),
@@ -25,6 +27,10 @@ const deps: Deps = {
     ? createWebPush({ publicKey: vapidPublic, privateKey: vapidPrivate, subject: env('VAPID_SUBJECT') ?? 'mailto:admin@example.com' })
     : null,
   email: resendKey && emailFrom ? createResendEmail({ apiKey: resendKey, from: emailFrom }) : null,
+  // DA agent for the personalization analysis: off until DEEPSEEK_API_KEY is set.
+  llm: deepseekKey
+    ? createDeepSeekClient({ apiKey: deepseekKey, model: env('DEEPSEEK_MODEL') ?? undefined, baseUrl: env('DEEPSEEK_API_BASE') ?? undefined })
+    : null,
   bot: zaloToken ? createZaloBotClient({ token: zaloToken, baseUrl: env('ZALO_BOT_API_BASE') ?? undefined }) : null,
   config: {
     appBaseUrl: (env('APP_BASE_URL') ?? 'http://localhost:5173').replace(/\/+$/, ''),

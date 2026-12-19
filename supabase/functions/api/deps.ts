@@ -1,5 +1,6 @@
 // Ports used by the routed API. Real implementations: repo/supabase.ts + zalo/client.ts.
 // In-memory implementations (tests and the local Swagger demo): dev/memory.ts.
+import type { PaDataset } from '../_shared/domain/personalization.ts';
 import type { AnswerReveal, Answers, Question } from '../_shared/domain/quiz.ts';
 import type { EvidenceType, Skill, SubmissionStatus } from '../_shared/domain/submission.ts';
 import type { ChatKind, LinkTargetKind, OutboxKind } from '../_shared/domain/zalo.ts';
@@ -329,6 +330,28 @@ export interface UserRepo {
   createHomework(input: HomeworkInput): Promise<{ classId: string; taskId: string; released: boolean }[]>;
   /** hw_update_homework: needs challenge.write on the task's class. */
   updateHomework(taskId: string, patch: HomeworkPatch): Promise<void>;
+  /** pa_dataset: one class's figures for the personalization impact analysis; needs report.review on the class. */
+  personalizationDataset(classId: string): Promise<PaDataset>;
+}
+
+// ----------------------------------------------------------------------------- DA agent model (OpenAI-compatible)
+
+export interface LlmToolCall { id: string; type: 'function'; function: { name: string; arguments: string } }
+export interface LlmMessage {
+  role: 'system' | 'user' | 'assistant' | 'tool';
+  content: string | null;
+  tool_calls?: LlmToolCall[];
+  tool_call_id?: string;
+  /** Thinking-mode models return their reasoning; it is passed back unchanged within one answer. */
+  reasoning_content?: string | null;
+}
+export interface LlmToolDef { type: 'function'; function: { name: string; description: string; parameters: Record<string, unknown> } }
+export interface LlmUsage { promptTokens: number; completionTokens: number }
+
+/** Chat-completions client (DeepSeek by default). Null in Deps when no API key is configured. */
+export interface LlmClient {
+  readonly model: string;
+  chat(input: { messages: LlmMessage[]; tools?: LlmToolDef[]; temperature?: number; maxTokens?: number }): Promise<{ message: LlmMessage; usage: LlmUsage | null }>;
 }
 
 // ----------------------------------------------------------------------------- notification channels
@@ -351,6 +374,8 @@ export interface Deps {
   asUser(authorization: string | null): UserRepo;
   /** Null when ZALO_BOT_TOKEN is not configured. */
   bot: ZaloBot | null;
+  /** DA agent model; null when DEEPSEEK_API_KEY is not configured (the analysis itself still works). */
+  llm?: LlmClient | null;
   config: Config;
   now(): Date;
   randomBytes(n: number): Uint8Array;

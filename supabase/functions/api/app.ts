@@ -9,6 +9,7 @@ import type { Deps } from './deps.ts';
 import type { AppEnv } from './lib/app_types.ts';
 import { ApiError } from './lib/errors.ts';
 import { SECURITY_SCHEMES } from './lib/schemas.ts';
+import { analyticsRoutes } from './routes/analytics.ts';
 import { guardianRoutes } from './routes/guardian.ts';
 import { healthRoutes } from './routes/health.ts';
 import { homeworkRoutes } from './routes/homework.ts';
@@ -59,7 +60,7 @@ export function createApp(deps: Deps) {
   });
   app.notFound((c) => c.json({ error: { code: 'not_found', message: `No route ${c.req.method} ${c.req.path}` } }, 404));
 
-  for (const register of [healthRoutes, guardianRoutes, inviteRoutes, schedulerRoutes, zaloWebhookRoutes, zaloLinkRoutes, teacherRoutes, homeworkRoutes, opsRoutes]) {
+  for (const register of [healthRoutes, guardianRoutes, inviteRoutes, schedulerRoutes, zaloWebhookRoutes, zaloLinkRoutes, teacherRoutes, homeworkRoutes, analyticsRoutes, opsRoutes]) {
     register(app, deps);
   }
 
@@ -87,6 +88,7 @@ export function createApp(deps: Deps) {
         { name: 'Zalo linking', description: 'Teacher links guardians, students and class groups' },
         { name: 'Zalo delivery', description: 'Weekly report delivery tracking (FR-H05)' },
         { name: 'Homework', description: 'Web homework: assign, answer online (MCQ, T/F/NG, gap fill), auto-grade, results (FR-HW)' },
+        { name: 'Analytics', description: 'Before/after personalization analysis and the DA agent (teacher only)' },
         { name: 'Reports', description: 'Weekly reports (FR-H04)' }, { name: 'Data governance', description: 'Deletion on request (FR-K02)' },
         { name: 'Notifications', description: 'Web push, email and Zalo notices (FR-G01, FR-F04, FR-G04)' }, { name: 'Ops' },
       ],

@@ -34,6 +34,7 @@ export default function ClassDetail() {
         </p>
         <div className="row">
           <Link className="btn" to={`/teacher/calendar?class=${id}`}>{t('nav.calendar')}</Link>
+          {can('report.review') && <Link className="btn" to={`/teacher/analytics?class=${id}`}>{t('nav.impact')}</Link>}
           {can('challenge.write') && <Link className="btn" to={`/teacher/challenges/new?class=${id}`}>{t('authoring.create')}</Link>}
           {can('class.write') && <button type="button" className="btn btn--ghost" onClick={() => setEditing((x) => !x)}>{t('classes.edit')}</button>}
         </div>

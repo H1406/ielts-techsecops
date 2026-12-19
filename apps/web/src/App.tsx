@@ -28,6 +28,7 @@ const StudentCalendar = lazy(() => import('./pages/StudentCalendar.tsx'));
 const StudentTask = lazy(() => import('./pages/StudentTask.tsx'));
 const GuardianReport = lazy(() => import('./pages/GuardianReport.tsx'));
 const NotFound = lazy(() => import('./pages/NotFound.tsx'));
+const PersonalizationImpact = lazy(() => import('./pages/PersonalizationImpact.tsx'));
 
 const s = (node: ReactNode) => <Suspense fallback={<Loading />}>{node}</Suspense>;
 const teacher = (node: ReactNode) => <RequireAuth home="teacher">{s(node)}</RequireAuth>;
@@ -56,6 +57,7 @@ export const routes = [
       { path: '/teacher/homework/:id', element: teacher(<HomeworkDetail />) },
       { path: '/teacher/homework/:id/edit', element: teacher(<HomeworkEditor />) },
       { path: '/teacher/reports', element: teacher(<ReportsReview />) },
+      { path: '/teacher/analytics', element: teacher(<PersonalizationImpact />) },
       { path: '/teacher/settings', element: teacher(<Settings />) },
       { path: '/today', element: student(<StudentToday />) },
       { path: '/calendar', element: student(<StudentCalendar />) },

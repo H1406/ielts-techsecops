@@ -1,6 +1,10 @@
 // In-memory implementations of the ports: used by the tests and by the local Swagger demo
 // (dev/server.ts), so every route can be tried without Supabase or a Zalo bot token.
 // Semantics follow the SQL in migrations/20261204000800_zalo_bot.sql; SQL tests cover the real thing.
+import { resolveSettings } from '../../_shared/domain/config.ts';
+import type { PaDataset } from '../../_shared/domain/personalization.ts';
+import { demoPersonalizationDataset } from '../../_shared/domain/personalization_demo.ts';
+import { localToday } from '../../_shared/domain/time.ts';
 import { normalizeLinkCode } from '../../_shared/domain/zalo.ts';
 import type { ChatKind, LinkTargetKind, OutboxKind } from '../../_shared/domain/zalo.ts';
 import type {
@@ -61,6 +65,7 @@ export class MemoryStore {
   users = new Map<string, MemUser>(); // bearer token → user
   hwTasks: MemHwTask[] = [];
   hwSubs: MemHwSub[] = [];
+  paDatasets = new Map<string, PaDataset>(); // classId → personalization analysis data
   private seq = 0;
 
   constructor(readonly now: () => Date = () => new Date()) {}
@@ -444,6 +449,11 @@ export function memoryUserRepo(s: MemoryStore, authorization: string | null): Us
   return {
     ...memoryHomeworkUser(s, has, inScope),
     async userId() { return user?.userId ?? null; },
+    async personalizationDataset(classId) {
+      const c = s.classes.find((x) => x.id === classId);
+      if (!c || !has(c.tenantId, 'report.review') || !inScope(c.id)) throw forbidden();
+      return s.paDatasets.get(classId) ?? { classId, className: c.name, asOf: s.now().toISOString(), students: [], tasks: [], work: [], assignments: [], assessments: [] };
+    },
     async hasPerm(tenantId, perm) { return has(tenantId, perm); },
     async createLinkCode(kind, targetId, hex) {
       const tenantId = targetTenant(kind, targetId);
@@ -594,4 +604,13 @@ export async function seedDemo(d: MemoryDeps): Promise<void> {
   await s.addCode('guardian', DEMO.guardianLinkMinh, T, 'GUARD-22222');
   await s.addCode('student', DEMO.studentMinh, T, 'STUDY-22222');
   await s.addCode('class_group', DEMO.class, T, 'GRPAA-22222');
+  // Personalization analysis: the two demo students plus six made-up classmates, 3 weeks before + 3 after.
+  const paStudents = [
+    { id: DEMO.studentMinh, name: 'Nguyễn Minh' }, { id: DEMO.studentHoa, name: 'Trần Hoa' },
+    ...['Lê Thu Trang', 'Phạm Đức Long', 'Võ Ngọc Hân', 'Bùi Gia Bảo', 'Đỗ Khánh Linh', 'Mai Xuân Thịnh']
+      .map((name, i) => ({ id: `40000000-0000-4000-8000-0000000000${String(i + 3).padStart(2, '0')}`, name })),
+  ];
+  s.paDatasets.set(DEMO.class, demoPersonalizationDataset({
+    classId: DEMO.class, className: 'IELTS 6.5 Tối 2-4-6', today: localToday(d.now(), resolveSettings(null)), students: paStudents,
+  }));
 }

@@ -15,3 +15,5 @@ export * from './calendar.ts';
 export * from './csv.ts';
 export * from './quiz.ts';
 export * from './errors.ts';
+export * from './personalization.ts';
+export * from './personalization_demo.ts';
