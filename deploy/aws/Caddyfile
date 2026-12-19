@@ -1,0 +1,9 @@
+# HTTPS (Let's Encrypt, automatic) in front of the web PWA. The backend is Supabase Cloud, called from the browser.
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	reverse_proxy web:8080
+}

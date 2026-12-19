@@ -260,6 +260,7 @@ apps/web/                     ← React + Vite PWA
   src/pages/                  ← route views
 scripts/test-db.sh            ← spins up a throwaway Postgres, applies migrations + RLS tests
 deploy/{web,api,migrate}/     ← container images for the lab staging cluster (see "Environments")
+deploy/aws/                   ← one EC2 host: web PWA + Caddy (HTTPS) against Supabase Cloud; selfhost/ = whole backend in Compose
 .github/workflows/ci.yml      ← typecheck, lint, coverage gate, build, DB tests, deno check
 .github/workflows/images.yml  ← builds deploy/* images to GHCR; on main, points staging at the new tag
 ```
@@ -299,7 +300,7 @@ Fixes found on staging (`20261208*`): `0100` `notif_claim` returned `auth.users.
 
 | Env | Runs on | Version | Data |
 |---|---|---|---|
-| prod | Supabase Cloud (Singapore) + Cloudflare Pages | release tag `v*`, manual approval | real |
+| prod | Supabase Cloud (Singapore) + Cloudflare Pages, or the web PWA on one AWS EC2 host (`deploy/aws`) | release tag `v*`, manual approval | real |
 | staging | home-lab k3s cluster, namespace `staging` | every commit on `main` | demo seed only |
 | preview | home-lab k3s, namespace `pr-<n>` (planned) | PRs labelled `preview` | demo seed only |
 

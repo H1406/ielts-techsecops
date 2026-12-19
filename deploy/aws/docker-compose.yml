@@ -1,0 +1,48 @@
+# EC2 stack with the backend on Supabase Cloud (see README.md in this folder).
+# The instance only serves the web PWA; the browser talks to Supabase directly (auth, REST, storage, the `api`
+# Edge Function). The scheduler runs in Supabase as pg_cron (docs/setup-supabase-oauth.md §5).
+#
+#   cd deploy/aws && cp .env.example .env   # fill it in
+#   docker compose up -d --build
+
+name: teachsecops
+
+x-restart: &restart
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  web:
+    <<: *restart
+    build: { context: ../.., dockerfile: deploy/web/Dockerfile }
+    environment:
+      # Served to the browser as /config.js (deploy/web/default.conf.template).
+      SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL in .env}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY:?set SUPABASE_ANON_KEY in .env}
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  gateway:
+    <<: *restart
+    image: caddy:2.10-alpine
+    depends_on:
+      web: { condition: service_healthy }
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,39 @@
+# Gateway: HTTPS (Let's Encrypt, automatic) + the Supabase path layout the web app and supabase-js expect.
+(supabase_routes) {
+	handle_path /auth/v1/* {
+		reverse_proxy auth:9999
+	}
+	handle_path /rest/v1/* {
+		reverse_proxy rest:3000
+	}
+	handle_path /storage/v1/* {
+		reverse_proxy storage:5000 {
+			header_up X-Forwarded-Prefix /storage/v1
+		}
+	}
+	# /functions/v1/api/... -> api sees /api/... (same as Supabase's edge runtime routing).
+	handle_path /functions/v1/* {
+		reverse_proxy api:9000
+	}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		# Speaking uploads ≤ 10 MB (FR-D03); headroom for multipart overhead.
+		max_size 60MB
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+	import supabase_routes
+	handle {
+		reverse_proxy web:8080
+	}
+}
+
+# Internal only (not published): server-to-server calls from the api container.
+:8000 {
+	import supabase_routes
+}
